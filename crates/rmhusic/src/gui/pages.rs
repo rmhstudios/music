@@ -3,6 +3,7 @@
 use eframe::egui::{self, vec2, Align, Color32, CornerRadius, Layout, Margin, RichText, Sense, Ui};
 use egui_extras::{Column, TableBuilder};
 use std::sync::Arc;
+use std::time::Instant;
 
 use super::theme::{self, ACCENT, LOSSLESS};
 use super::widgets::{self, Icon};
@@ -38,7 +39,7 @@ impl App {
         let pal = theme::palette(ui);
         let full = ui.max_rect();
         self.ambient.paint(ui, full);
-        let gap = 10i8;
+        let gap = theme::space::M as i8;
 
         egui::Panel::bottom("player")
             .show_separator_line(false)
@@ -52,7 +53,7 @@ impl App {
                     top: 0,
                     bottom: gap,
                 },
-                Margin::symmetric(16, 10),
+                Margin::symmetric(16, 12),
             ))
             .show(ui, |ui| self.player_bar(ui));
 
@@ -70,11 +71,13 @@ impl App {
                     top: gap,
                     bottom: gap,
                 },
-                Margin::symmetric(10, 12),
+                Margin::same(12),
             ))
             .show(ui, |ui| self.sidebar(ui));
 
-        if self.show_queue {
+        // Up Next slides in and out.
+        let mut queue_open = self.show_queue;
+        {
             egui::Panel::right("queue")
                 .show_separator_line(false)
                 .resizable(true)
@@ -89,12 +92,12 @@ impl App {
                         top: gap,
                         bottom: gap,
                     },
-                    Margin::symmetric(12, 12),
+                    Margin::same(12),
                 ))
-                .show(ui, |ui| self.queue_panel(ui));
+                .show_collapsible(ui, &mut queue_open, |ui| self.queue_panel(ui));
         }
 
-        egui::CentralPanel::default()
+        let central = egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
                     .fill(pal.wash)
@@ -102,13 +105,15 @@ impl App {
                     .stroke(egui::Stroke::new(1.0, pal.glass_stroke))
                     .outer_margin(Margin::same(gap))
                     .inner_margin(Margin {
-                        left: 28,
-                        right: 20,
-                        top: 18,
-                        bottom: 6,
+                        left: 32,
+                        right: 24,
+                        top: 24,
+                        bottom: 8,
                     }),
             )
             .show(ui, |ui| self.content(ui));
+        // Corner controls sit inside the content surface, whatever panels are open.
+        self.content_rect = central.response.rect.shrink(f32::from(gap));
 
         self.dialogs(ui.ctx());
         self.draw_toasts(ui.ctx());
@@ -121,7 +126,7 @@ impl App {
     fn sidebar(&mut self, ui: &mut Ui) {
         let pal = theme::palette(ui);
         ui.horizontal(|ui| {
-            ui.add_space(6.0);
+            ui.add_space(theme::space::S);
             let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
             ui.painter().rect_filled(r, CornerRadius::same(6), ACCENT);
             widgets::paint_icon(ui.painter(), r.shrink(5.0), Icon::Note, Color32::WHITE);
@@ -132,7 +137,7 @@ impl App {
                     .color(pal.strong),
             );
         });
-        ui.add_space(10.0);
+        ui.add_space(theme::space::M);
 
         // Search field
         let search = egui::TextEdit::singleline(&mut self.search_text)
@@ -169,9 +174,9 @@ impl App {
                 nav(ui, Icon::Note, "Songs", Page::Songs);
                 nav(ui, Icon::Disc, "Lossless Files", Page::Local);
 
-                ui.add_space(16.0);
+                ui.add_space(theme::space::L);
                 ui.horizontal(|ui| {
-                    ui.add_space(8.0);
+                    ui.add_space(theme::space::S);
                     ui.label(RichText::new("Playlists").size(11.5).color(pal.faint));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if widgets::icon_button(ui, Icon::Plus, 11.0, pal.muted, "New Playlist")
@@ -225,7 +230,7 @@ impl App {
                             self.actions.push(Action::GoToAlbumOf(item.song.clone()));
                         }
                         ui.vertical(|ui| {
-                            ui.add_space(8.0);
+                            ui.add_space(theme::space::S);
                             ui.add(
                                 egui::Label::new(
                                     RichText::new(&item.song.name)
@@ -390,7 +395,7 @@ impl App {
                 }
             });
         });
-        ui.add_space(6.0);
+        ui.add_space(theme::space::S);
         let queue = self.status.queue.clone();
         let cur = self.status.queue_index;
         if queue.is_empty() {
@@ -467,6 +472,17 @@ impl App {
     // ------------------------------------------------------------------
 
     fn content(&mut self, ui: &mut Ui) {
+        // A new page fades in and rises into place.
+        if self.shown_page.as_ref() != Some(self.page()) {
+            self.shown_page = Some(self.page().clone());
+            self.page_changed_at = Instant::now();
+        }
+        let t = theme::ease_out(self.page_changed_at.elapsed().as_secs_f32() / theme::SMOOTH);
+        if t < 1.0 {
+            ui.multiply_opacity(t);
+            ui.add_space(10.0 * (1.0 - t));
+            ui.ctx().request_repaint();
+        }
         if self.history.len() > 1 {
             let pal = theme::palette(ui);
             ui.horizontal(|ui| {
@@ -552,7 +568,7 @@ impl App {
                         });
                     }
                 });
-                ui.add_space(8.0);
+                ui.add_space(theme::space::S);
                 egui::ScrollArea::vertical()
                     .id_salt("artist")
                     .auto_shrink([false, false])
@@ -602,12 +618,12 @@ impl App {
                 });
             }
         });
-        ui.add_space(14.0);
+        ui.add_space(theme::space::L);
     }
 
     fn empty(&self, ui: &mut Ui, msg: &str) {
         let pal = theme::palette(ui);
-        ui.add_space(40.0);
+        ui.add_space(theme::space::XXXL);
         ui.vertical_centered(|ui| {
             ui.label(RichText::new(msg).size(15.0).color(pal.faint));
         });
@@ -616,16 +632,16 @@ impl App {
     fn setup_page(&mut self, ui: &mut Ui) {
         let pal = theme::palette(ui);
         egui::ScrollArea::vertical().show(ui, |ui| {
-            ui.add_space(30.0);
+            ui.add_space(theme::space::XXL);
             ui.vertical_centered(|ui| {
                 ui.set_max_width(520.0);
                 let (r, _) = ui.allocate_exact_size(vec2(72.0, 72.0), Sense::hover());
                 ui.painter().rect_filled(r, CornerRadius::same(18), ACCENT);
                 widgets::paint_icon(ui.painter(), r.shrink(20.0), Icon::Note, Color32::WHITE);
-                ui.add_space(10.0);
+                ui.add_space(theme::space::M);
                 ui.label(RichText::new("Welcome to rMhusic").size(30.0).family(theme::display()).color(pal.strong));
                 ui.label(RichText::new("Connect rMhusic to Apple Music once, then sign in with your Apple ID.").color(pal.muted));
-                ui.add_space(18.0);
+                ui.add_space(theme::space::L);
             });
             egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
                 ui.set_max_width(520.0);
@@ -639,12 +655,12 @@ impl App {
                     .small()
                     .color(pal.muted),
                 );
-                ui.add_space(10.0);
+                ui.add_space(theme::space::M);
                 ui.horizontal(|ui| {
                     ui.selectable_value(&mut self.setup.use_token, false, "MusicKit key");
                     ui.selectable_value(&mut self.setup.use_token, true, "Developer token");
                 });
-                ui.add_space(6.0);
+                ui.add_space(theme::space::S);
                 egui::Grid::new("setup").num_columns(2).spacing(vec2(10.0, 8.0)).show(ui, |ui| {
                     if self.setup.use_token {
                         ui.label("Token");
@@ -665,7 +681,7 @@ impl App {
                 if let Some(e) = &self.setup.error {
                     ui.colored_label(Color32::from_rgb(230, 80, 80), e);
                 }
-                ui.add_space(10.0);
+                ui.add_space(theme::space::M);
                 ui.horizontal(|ui| {
                     if widgets::pill_button(ui, None, "Continue", true).clicked() {
                         self.save_setup();
@@ -686,7 +702,7 @@ impl App {
                 .family(theme::display())
                 .color(pal.strong),
         );
-        ui.add_space(8.0);
+        ui.add_space(theme::space::S);
         egui::ScrollArea::vertical().id_salt("home").auto_shrink([false, false]).show(ui, |ui| {
             if !self.signed_in() {
                 egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
@@ -699,12 +715,12 @@ impl App {
                         )
                         .color(pal.muted),
                     );
-                    ui.add_space(8.0);
+                    ui.add_space(theme::space::S);
                     if widgets::pill_button(ui, None, "Sign In", true).clicked() {
                         self.actions.push(Action::SignIn);
                     }
                 });
-                ui.add_space(14.0);
+                ui.add_space(theme::space::L);
             } else if !self.status.bridge.is_ready() {
                 egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(12)).inner_margin(Margin::same(14)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -715,7 +731,7 @@ impl App {
                         }
                     });
                 });
-                ui.add_space(10.0);
+                ui.add_space(theme::space::M);
             }
 
             if let Some(recent) = self.recent.clone() {
@@ -746,17 +762,17 @@ impl App {
             }
             let lossless = self.lib.local.iter().filter(|f| f.lossless).count();
             if lossless > 0 {
-                ui.add_space(14.0);
+                ui.add_space(theme::space::L);
                 ui.label(RichText::new(format!("{lossless} lossless files of your own, {} matched to your library", self.matches.len())).small().color(pal.faint));
             }
             if self.signed_in() && self.lib.songs.is_empty() && self.syncing.is_some() {
-                ui.add_space(30.0);
+                ui.add_space(theme::space::XXL);
                 ui.horizontal(|ui| {
                     ui.spinner();
                     ui.label("Loading your library…");
                 });
             }
-            ui.add_space(20.0);
+            ui.add_space(theme::space::XL);
         });
     }
 
@@ -955,7 +971,7 @@ impl App {
                 }
             });
         });
-        ui.add_space(8.0);
+        ui.add_space(theme::space::S);
         let f = self.filter.to_lowercase();
         let vis: Vec<usize> = (0..files.len())
             .filter(|&i| {
@@ -1052,8 +1068,9 @@ impl App {
         let pal = theme::palette(ui);
         ui.horizontal(|ui| {
             widgets::artwork(ui, art, 200.0, 12, fallback);
-            ui.add_space(14.0);
+            ui.add_space(theme::space::L);
             ui.vertical(|ui| {
+                // Centers the text block against the 200 pt artwork.
                 ui.add_space(52.0);
                 ui.label(
                     RichText::new(kind.to_uppercase())
@@ -1088,11 +1105,11 @@ impl App {
                         .family(theme::light())
                         .color(pal.muted),
                 );
-                ui.add_space(8.0);
+                ui.add_space(theme::space::S);
                 ui.horizontal(|ui| buttons(self, ui));
             });
         });
-        ui.add_space(14.0);
+        ui.add_space(theme::space::L);
     }
 
     fn album_page(&mut self, ui: &mut Ui, a: &AlbumRow) {
@@ -1196,7 +1213,7 @@ impl App {
                 egui::Label::new(RichText::new(desc.lines().next().unwrap_or("")).color(pal.muted))
                     .truncate(),
             );
-            ui.add_space(6.0);
+            ui.add_space(theme::space::S);
         }
         if songs.is_empty() {
             return self.empty(
@@ -1294,7 +1311,7 @@ impl App {
                     .family(theme::display())
                     .color(pal.strong),
             );
-            ui.add_space(16.0);
+            ui.add_space(theme::space::L);
             let before = self.search_scope;
             ui.selectable_value(
                 &mut self.search_scope,
@@ -1306,7 +1323,7 @@ impl App {
                 self.actions.push(Action::Search(self.search_text.clone()));
             }
         });
-        ui.add_space(6.0);
+        ui.add_space(theme::space::S);
         let resp = ui.add(
             egui::TextEdit::singleline(&mut self.search_text)
                 .hint_text("Artists, songs, albums, playlists")
@@ -1323,7 +1340,7 @@ impl App {
         {
             resp.request_focus();
         }
-        ui.add_space(10.0);
+        ui.add_space(theme::space::M);
         if self.searching {
             ui.spinner();
             return;
@@ -1476,7 +1493,7 @@ impl App {
                 {
                     self.empty(ui, &format!("No results for “{}”.", r.term));
                 }
-                ui.add_space(20.0);
+                ui.add_space(theme::space::XL);
             });
     }
 
@@ -1738,11 +1755,11 @@ impl App {
                     if let Some(s) = songs.first() {
                         ui.label(format!("Starting with “{}”", s.name));
                     }
-                    ui.add_space(6.0);
+                    ui.add_space(theme::space::S);
                     let r = ui.add(egui::TextEdit::singleline(name).hint_text("Playlist name").desired_width(f32::INFINITY));
                     r.request_focus();
                     let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    ui.add_space(10.0);
+                    ui.add_space(theme::space::M);
                     ui.horizontal(|ui| {
                         let create = widgets::pill_button(ui, None, "Create", true).clicked() || enter;
                         if create && !name.trim().is_empty() {
@@ -1758,7 +1775,7 @@ impl App {
                 Dialog::SignOut => {
                     ui.heading("Sign out of Apple Music?");
                     ui.label("rMhusic forgets your sign-in and its copy of your library. Your Apple Music library itself is not changed.");
-                    ui.add_space(10.0);
+                    ui.add_space(theme::space::M);
                     ui.horizontal(|ui| {
                         if widgets::pill_button(ui, None, "Sign Out", true).clicked() {
                             self.sign_out();
@@ -1790,7 +1807,7 @@ impl App {
         let pal = theme::palette(ui);
         let mut keep = true;
         ui.heading("Settings");
-        ui.add_space(8.0);
+        ui.add_space(theme::space::S);
         ui.label(RichText::new("Account").family(theme::semibold()));
         ui.horizontal(|ui| {
             if self.signed_in() {
@@ -1923,7 +1940,7 @@ impl App {
         if ui.button("Open browser player").clicked() {
             self.actions.push(Action::SignIn);
         }
-        ui.add_space(12.0);
+        ui.add_space(theme::space::M);
         ui.horizontal(|ui| {
             if widgets::pill_button(ui, None, "Save", true).clicked() {
                 self.save_settings(d.clone());
@@ -1941,7 +1958,8 @@ impl App {
         let pal = {
             let mut p = None;
             egui::Area::new(egui::Id::unique("corner"))
-                .anchor(egui::Align2::RIGHT_TOP, vec2(-26.0, 22.0))
+                .pivot(egui::Align2::RIGHT_TOP)
+                .fixed_pos(self.content_rect.right_top() + vec2(-theme::space::L, theme::space::L))
                 .show(ctx, |ui| {
                     let pal = theme::palette(ui);
                     p = Some(pal);
@@ -1969,14 +1987,22 @@ impl App {
         }
         let Some(pal) = pal else { return };
         let toasts = self.toasts.clone();
-        for (i, (msg, err, _)) in toasts.iter().rev().enumerate() {
+        for (i, (msg, err, born)) in toasts.iter().rev().enumerate() {
+            // Fade and rise in, then fade out before the toast is dropped.
+            let age = born.elapsed().as_secs_f32();
+            let enter = theme::ease_out(age / theme::SMOOTH);
+            let exit = ((TOAST_SECS - age) / 0.4).clamp(0.0, 1.0);
             egui::Area::new(egui::Id::unique(("toast", i)))
                 .anchor(
                     egui::Align2::RIGHT_BOTTOM,
-                    vec2(-24.0, -118.0 - i as f32 * 54.0),
+                    vec2(-24.0, -118.0 - i as f32 * 54.0 + 12.0 * (1.0 - enter)),
                 )
                 .interactable(false)
                 .show(ctx, |ui| {
+                    ui.multiply_opacity(enter * exit);
+                    if enter < 1.0 || exit < 1.0 {
+                        ui.ctx().request_repaint();
+                    }
                     egui::Frame::new()
                         .fill(if *err {
                             Color32::from_rgb(150, 40, 50)
@@ -1985,7 +2011,7 @@ impl App {
                         })
                         .stroke(egui::Stroke::new(1.0, pal.glass_stroke))
                         .corner_radius(CornerRadius::same(10))
-                        .inner_margin(Margin::symmetric(14, 10))
+                        .inner_margin(Margin::symmetric(16, 12))
                         .shadow(egui::epaint::Shadow {
                             offset: [0, 4],
                             blur: 16,
@@ -2004,6 +2030,9 @@ impl App {
         }
     }
 }
+
+/// How long a toast stays up, in seconds.
+pub(crate) const TOAST_SECS: f32 = 6.0;
 
 /// The quality every song shares, if they all share a non-empty one.
 fn uniform_badge(songs: &[SongRow]) -> Option<&'static str> {

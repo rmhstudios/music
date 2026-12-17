@@ -231,6 +231,9 @@ pub struct App {
     last_title: String,
     last_player_message: Option<String>,
     pub(crate) ambient: ambient::Ambient,
+    pub(crate) shown_page: Option<Page>,
+    pub(crate) page_changed_at: Instant,
+    pub(crate) content_rect: egui::Rect,
 }
 
 impl App {
@@ -269,6 +272,9 @@ impl App {
             last_title: String::new(),
             last_player_message: None,
             ambient: ambient::Ambient::default(),
+            shown_page: None,
+            page_changed_at: Instant::now(),
+            content_rect: egui::Rect::NOTHING,
         };
         app.reload_library();
         if let Some(b) = app.c.bridge.clone() {
@@ -1067,7 +1073,7 @@ impl eframe::App for App {
             self.apply(a);
         }
         self.toasts
-            .retain(|t| t.2.elapsed() < Duration::from_secs(6));
+            .retain(|t| t.2.elapsed() < Duration::from_secs_f32(pages::TOAST_SECS));
         let busy = self.status.state == crate::player::PlayState::Playing
             || self.syncing.is_some()
             || !self.toasts.is_empty()

@@ -7,6 +7,27 @@ use std::sync::Arc;
 pub const ACCENT: Color32 = Color32::from_rgb(255, 92, 102);
 pub const LOSSLESS: Color32 = Color32::from_rgb(64, 190, 120);
 
+/// One spacing scale for the whole app, on a 4-point grid. Use these
+/// instead of ad hoc numbers so gaps line up from page to page.
+pub mod space {
+    pub const XS: f32 = 4.0;
+    pub const S: f32 = 8.0;
+    pub const M: f32 = 12.0;
+    pub const L: f32 = 16.0;
+    pub const XL: f32 = 24.0;
+    pub const XXL: f32 = 32.0;
+    pub const XXXL: f32 = 48.0;
+}
+
+/// Motion: short for hover and press, a little longer for things that move.
+pub const QUICK: f32 = 0.12;
+pub const SMOOTH: f32 = 0.24;
+
+/// Fast start, gentle stop.
+pub fn ease_out(t: f32) -> f32 {
+    1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3)
+}
+
 /// Colors that differ between light and dark mode.
 #[derive(Clone, Copy)]
 pub struct Palette {
@@ -83,10 +104,11 @@ pub fn apply(ctx: &egui::Context) {
                 ),
             ]
             .into();
-            style.spacing.item_spacing = egui::vec2(10.0, 8.0);
-            style.spacing.button_padding = egui::vec2(12.0, 6.0);
+            style.spacing.item_spacing = egui::vec2(space::S, space::S);
+            style.spacing.button_padding = egui::vec2(space::M, 6.0);
             style.spacing.interact_size.y = 28.0;
             style.spacing.scroll.floating = true;
+            style.animation_time = SMOOTH;
             let v = &mut style.visuals;
             v.selection.bg_fill = ACCENT.gamma_multiply(0.35);
             v.selection.stroke = Stroke::new(1.0, ACCENT);

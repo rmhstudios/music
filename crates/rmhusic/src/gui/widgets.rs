@@ -274,9 +274,15 @@ pub fn paint_icon(p: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
 pub fn icon_button(ui: &mut Ui, icon: Icon, size: f32, color: Color32, tip: &str) -> Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(size + 10.0, size + 10.0), Sense::click());
     if ui.is_rect_visible(rect) {
-        if resp.hovered() {
-            ui.painter()
-                .circle_filled(rect.center(), rect.width() / 2.0, theme::palette(ui).hover);
+        let h = ui
+            .ctx()
+            .animate_bool_with_time(resp.id, resp.hovered(), theme::QUICK);
+        if h > 0.0 {
+            ui.painter().circle_filled(
+                rect.center(),
+                rect.width() / 2.0 * (0.8 + 0.2 * h),
+                theme::palette(ui).hover.gamma_multiply(h),
+            );
         }
         let c = if resp.is_pointer_button_down_on() {
             color.gamma_multiply(0.7)
@@ -300,9 +306,21 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, size: f32, color: Color32, tip: &str
 /// The big round play/pause button.
 pub fn play_button(ui: &mut Ui, playing: bool, size: f32) -> Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
-    let fill = if resp.hovered() { ACCENT_HOVER } else { ACCENT };
-    ui.painter().circle_filled(rect.center(), size / 2.0, fill);
-    let inner = Rect::from_center_size(rect.center(), vec2(size * 0.42, size * 0.42));
+    let ctx = ui.ctx();
+    let h = ctx.animate_bool_with_time(resp.id, resp.hovered(), theme::QUICK);
+    let d = ctx.animate_bool_with_time(
+        resp.id.with("down"),
+        resp.is_pointer_button_down_on(),
+        theme::QUICK,
+    );
+    let scale = 1.0 + 0.06 * h - 0.1 * d;
+    let fill = ACCENT.lerp_to_gamma(ACCENT_HOVER, h);
+    ui.painter()
+        .circle_filled(rect.center(), size / 2.0 * scale, fill);
+    let inner = Rect::from_center_size(
+        rect.center(),
+        vec2(size * 0.42 * scale, size * 0.42 * scale),
+    );
     paint_icon(
         ui.painter(),
         inner,
@@ -327,22 +345,24 @@ pub fn pill_button(ui: &mut Ui, icon: Option<Icon>, label: &str, primary: bool) 
     let icon_w = if icon.is_some() { 18.0 } else { 0.0 };
     let size = vec2(galley.size().x + icon_w + 36.0, 34.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    let pal = theme::palette(ui);
+    let h = ui
+        .ctx()
+        .animate_bool_with_time(resp.id, resp.hovered(), theme::QUICK);
+    let d = ui.ctx().animate_bool_with_time(
+        resp.id.with("down"),
+        resp.is_pointer_button_down_on(),
+        theme::QUICK,
+    );
     let (fill, fg) = if primary {
-        (
-            if resp.hovered() { ACCENT_HOVER } else { ACCENT },
-            Color32::WHITE,
-        )
+        (ACCENT.lerp_to_gamma(ACCENT_HOVER, h), Color32::WHITE)
     } else {
+        let rest = ui.visuals().widgets.inactive.weak_bg_fill;
         (
-            if resp.hovered() {
-                pal.selected
-            } else {
-                ui.visuals().widgets.inactive.weak_bg_fill
-            },
+            rest.lerp_to_gamma(ui.visuals().widgets.hovered.weak_bg_fill, h),
             ACCENT,
         )
     };
+    let rect = rect.shrink(1.5 * d);
     ui.painter().rect_filled(rect, CornerRadius::same(10), fill);
     let mut x = rect.left() + 18.0;
     if let Some(i) = icon {
@@ -354,9 +374,11 @@ pub fn pill_button(ui: &mut Ui, icon: Option<Icon>, label: &str, primary: bool) 
         );
         x += icon_w;
     }
-    let galley =
-        ui.painter()
-            .layout_no_wrap(label.to_string(), egui::FontId::proportional(14.0), fg);
+    let galley = ui.painter().layout_no_wrap(
+        label.to_string(),
+        egui::FontId::new(14.0, theme::medium()),
+        fg,
+    );
     ui.painter()
         .galley(pos2(x, rect.center().y - galley.size().y / 2.0), galley, fg);
     resp
@@ -413,14 +435,29 @@ pub fn tile(
     if !ui.is_rect_visible(rect) {
         return resp;
     }
-    let art = Rect::from_min_size(rect.min, vec2(width, width));
+    let h = theme::ease_out(ui.ctx().animate_bool_with_time(
+        resp.id,
+        resp.hovered(),
+        theme::SMOOTH,
+    ));
+    // Lift the artwork a touch on hover.
+    let art = Rect::from_min_size(rect.min - vec2(0.0, 3.0 * h), vec2(width, width));
     paint_artwork(ui, art, url, 10, fallback);
-    if resp.hovered() {
-        ui.painter()
-            .rect_filled(art, CornerRadius::same(10), Color32::from_black_alpha(50));
-        let btn = Rect::from_center_size(art.left_bottom() + vec2(26.0, -26.0), vec2(34.0, 34.0));
-        ui.painter().circle_filled(btn.center(), 17.0, ACCENT);
-        paint_icon(ui.painter(), btn.shrink(10.0), Icon::Play, Color32::WHITE);
+    if h > 0.0 {
+        ui.painter().rect_filled(
+            art,
+            CornerRadius::same(10),
+            Color32::from_black_alpha((50.0 * h) as u8),
+        );
+        let r = 17.0 * (0.7 + 0.3 * h);
+        let c = art.left_bottom() + vec2(26.0, -26.0);
+        ui.painter().circle_filled(c, r, ACCENT.gamma_multiply(h));
+        paint_icon(
+            ui.painter(),
+            Rect::from_center_size(c, vec2(r * 0.82, r * 0.82)),
+            Icon::Play,
+            Color32::WHITE.gamma_multiply(h),
+        );
     }
     let text = |s: &str, y: f32, color: Color32, font: egui::FontId| {
         let g = ui
@@ -464,13 +501,7 @@ pub fn tile_play_clicked(resp: &Response, width: f32) -> bool {
 pub fn nav_item(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Response {
     let pal = theme::palette(ui);
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
-    if selected {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(10), pal.selected);
-    } else if resp.hovered() {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(10), pal.hover);
-    }
+    paint_row_highlight(ui, rect, &resp, selected);
     let icon_rect =
         Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), vec2(15.0, 15.0));
     paint_icon(
@@ -499,17 +530,26 @@ pub fn nav_item(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Respons
     resp
 }
 
+/// Background of a sidebar row: fades in on hover, settles when selected.
+fn paint_row_highlight(ui: &Ui, rect: Rect, resp: &Response, selected: bool) {
+    let pal = theme::palette(ui);
+    let ctx = ui.ctx();
+    let h = ctx.animate_bool_with_time(resp.id, resp.hovered(), theme::QUICK);
+    let sel = ctx.animate_bool_with_time(resp.id.with("sel"), selected, theme::SMOOTH);
+    let fill = pal
+        .hover
+        .gamma_multiply(h * (1.0 - sel))
+        .lerp_to_gamma(pal.selected, sel);
+    if fill.a() > 0 {
+        ui.painter().rect_filled(rect, CornerRadius::same(10), fill);
+    }
+}
+
 /// A small playlist thumbnail row in the sidebar.
 pub fn playlist_item(ui: &mut Ui, url: Option<&str>, label: &str, selected: bool) -> Response {
     let pal = theme::palette(ui);
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
-    if selected {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(10), pal.selected);
-    } else if resp.hovered() {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(10), pal.hover);
-    }
+    paint_row_highlight(ui, rect, &resp, selected);
     let art = Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), vec2(22.0, 22.0));
     paint_artwork(ui, art, url, 4, Icon::List);
     let mut job = egui::text::LayoutJob::simple_singleline(
@@ -532,7 +572,10 @@ pub fn seek_bar(ui: &mut Ui, fraction: f32, width: f32) -> Option<f32> {
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 14.0), Sense::click_and_drag());
     let pal = theme::palette(ui);
     let active = resp.hovered() || resp.dragged();
-    let h = if active { 6.0 } else { 4.0 };
+    let a = ui
+        .ctx()
+        .animate_bool_with_time(resp.id, active, theme::QUICK);
+    let h = 4.0 + 2.0 * a;
     let track = Rect::from_center_size(rect.center(), vec2(rect.width(), h));
     let drag_frac = resp
         .interact_pointer_pos()
@@ -546,11 +589,11 @@ pub fn seek_bar(ui: &mut Ui, fraction: f32, width: f32) -> Option<f32> {
     ui.painter().rect_filled(
         filled,
         CornerRadius::same(3),
-        if active { ACCENT } else { pal.muted },
+        pal.muted.lerp_to_gamma(ACCENT, a),
     );
-    if active {
+    if a > 0.0 {
         ui.painter()
-            .circle_filled(pos2(filled.right(), track.center().y), 6.0, pal.strong);
+            .circle_filled(pos2(filled.right(), track.center().y), 6.0 * a, pal.strong);
     }
     if resp.drag_stopped() || resp.clicked() {
         drag_frac
@@ -577,20 +620,20 @@ pub fn badge(ui: &mut Ui, text: &str, color: Color32) {
 }
 
 pub fn section_title(ui: &mut Ui, text: &str) {
-    ui.add_space(14.0);
+    ui.add_space(theme::space::L);
     ui.label(
         egui::RichText::new(text)
             .size(20.0)
             .family(theme::semibold())
             .color(theme::palette(ui).strong),
     );
-    ui.add_space(6.0);
+    ui.add_space(theme::space::S);
 }
 
 pub fn sidebar_heading(ui: &mut Ui, text: &str) {
-    ui.add_space(16.0);
+    ui.add_space(theme::space::L);
     ui.horizontal(|ui| {
-        ui.add_space(8.0);
+        ui.add_space(theme::space::S);
         ui.label(
             egui::RichText::new(text)
                 .size(11.5)
@@ -598,5 +641,5 @@ pub fn sidebar_heading(ui: &mut Ui, text: &str) {
                 .color(theme::palette(ui).faint),
         );
     });
-    ui.add_space(2.0);
+    ui.add_space(theme::space::XS);
 }
