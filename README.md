@@ -21,6 +21,19 @@ Read this before you start:
 | **"1:1" sync** | The library, playlists and their track order, and ratings are mirrored exactly. Apple's public API **can't delete** library items, **remove tracks** from playlists, or **rename** playlists. Make those changes on another device; rMhusic picks them up on the next sync. Plays of local files aren't reported to Apple. |
 | **Developer account** | Apple requires every third-party Apple Music app to have a developer token, which needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership. Listeners need an active Apple Music subscription. |
 
+## Download
+
+Builds for Linux, macOS and Windows (x64 and arm64) are on the [Releases](https://github.com/rmhstudios/music/releases) page:
+
+- **nightly**: rebuilt from `main` on every merge.
+- **v0.x.y**: versioned releases, published when a `v*` tag is pushed.
+
+Each release includes `SHA256SUMS.txt`. The builds are not code-signed yet, so the OS will warn the first time:
+
+- **macOS:** after unpacking, run `xattr -dr com.apple.quarantine rmhusic`, or right-click the binary and choose Open.
+- **Windows:** in the SmartScreen prompt, choose "More info", then "Run anyway".
+- **Linux:** install `libasound2` and `libxkbcommon-x11` if your distribution doesn't already have them.
+
 ## Setup
 
 1. **Create a MusicKit key.** In your Apple Developer account, go to *Certificates, Identifiers & Profiles → Identifiers*. Register a **Media ID** with MusicKit enabled. Then go to *Keys*, create a key with **Media Services (MusicKit)** enabled, and download `AuthKey_XXXXXXXXXX.p8`. Note the Key ID and your Team ID.
