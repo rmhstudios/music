@@ -1,0 +1,37 @@
+[package]
+name = "rmhusic"
+description = "Native terminal Apple Music client written in Rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "rmhusic"
+path = "src/main.rs"
+
+[dependencies]
+apple-music-api = { path = "../apple-music-api" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { version = "4", features = ["derive"] }
+toml = "0.8"
+directories = "5"
+rusqlite = { version = "0.32", features = ["bundled"] }
+axum = { version = "0.7", features = ["ws"] }
+futures-util = "0.3"
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11", "persistence"] }
+egui_extras = { version = "0.38", features = ["image", "http", "file"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+rodio = { version = "0.20", default-features = false, features = ["symphonia-all", "symphonia-alac", "symphonia-aiff"] }
+lofty = "0.22"
+open = "5"
+rand = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[dev-dependencies]
+tempfile = "3"
