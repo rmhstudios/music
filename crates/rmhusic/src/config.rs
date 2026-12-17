@@ -36,6 +36,9 @@ pub struct Config {
     pub sync_ratings: bool,
     /// Open the bridge page in the default browser automatically.
     pub open_browser: bool,
+    /// On macOS and Windows, play through rMhusic's own player window
+    /// (the system web view) instead of a browser tab.
+    pub builtin_player: bool,
     /// Window appearance: follow the system, or force light or dark.
     pub appearance: Appearance,
 }
@@ -64,6 +67,7 @@ impl Default for Config {
             auto_sync_minutes: 15,
             sync_ratings: true,
             open_browser: true,
+            builtin_player: true,
             appearance: Appearance::System,
         }
     }

@@ -16,10 +16,23 @@ Read this before you start:
 
 | | |
 |---|---|
-| **Lossless streaming from Apple** | **Not supported.** Apple's lossless and hi-res streams are encrypted with FairPlay DRM, and Apple only plays them in its own apps on Apple hardware. Third-party apps can't get them without breaking that DRM, which rMhusic doesn't do. Streams through MusicKit are AAC 256 kbps. For true lossless, play your own copies (CD rips, or FLAC/ALAC bought from Qobuz, Bandcamp, HDtracks…). rMhusic labels each track with the quality you're actually hearing. |
+| **Lossless streaming from Apple** | **Not guaranteed.** Full tracks stream through Apple's own web player (MusicKit JS), and Apple decides the quality it sends. rMhusic never decrypts anything itself: playback uses the DRM the platform already ships (FairPlay in macOS's web view, PlayReady in Windows' WebView2, Widevine in Chromium browsers). Apple's apps on Apple hardware are the only place lossless is certain. MusicKit doesn't report the codec of a stream, so rMhusic can't show which one you're getting. For guaranteed lossless, play your own copies (CD rips, or FLAC/ALAC bought from Qobuz, Bandcamp, HDtracks…), which rMhusic matches to your library. |
 | **App-specific passwords** | They don't work with Apple Music. They exist only for mail, calendar and contacts protocols (IMAP, CalDAV, CardDAV). Apple Music sign-in for third-party apps goes through MusicKit, which rMhusic uses. |
 | **"1:1" sync** | The library, playlists and their track order, and ratings are mirrored exactly. Apple's public API **can't delete** library items, **remove tracks** from playlists, or **rename** playlists. Make those changes on another device; rMhusic picks them up on the next sync. Plays of local files aren't reported to Apple. |
 | **Developer account** | Apple requires every third-party Apple Music app to have a developer token, which needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership. Listeners need an active Apple Music subscription. |
+
+## Download
+
+Builds for Linux, macOS and Windows (x64 and arm64) are on the [Releases](https://github.com/rmhstudios/music/releases) page:
+
+- **nightly**: rebuilt from `main` on every merge.
+- **v0.x.y**: versioned releases, published when a `v*` tag is pushed.
+
+Each release includes `SHA256SUMS.txt`. The builds are not code-signed yet, so the OS will warn the first time:
+
+- **macOS:** after unpacking, run `xattr -dr com.apple.quarantine rmhusic`, or right-click the binary and choose Open.
+- **Windows:** in the SmartScreen prompt, choose "More info", then "Run anyway".
+- **Linux:** install `libasound2` and `libxkbcommon-x11` if your distribution doesn't already have them.
 
 ## Setup
 
@@ -57,7 +70,9 @@ Read this before you start:
    rmhusic               # open the app
    ```
 
-   Or skip the command line: open `rmhusic`, enter the key details on the welcome screen, and click **Sign In** on Home. Keep the browser player tab that opens: it's the streaming engine. Without it, catalog tracks fall back to 30-second previews. Your own files play without it.
+   Or skip the command line: open `rmhusic`, enter the key details on the welcome screen, and click **Sign In** on Home.
+
+   On **macOS and Windows**, sign-in and streaming happen in rMhusic's own small **player window**, which uses the system web view (no browser tab, nothing extra installed). Once you're signed in it opens minimized by itself; keep it open. On **Linux**, the system web view has no DRM, so a **browser tab** plays that role instead. Without the player window or tab, catalog tracks fall back to 30-second previews. Your own files play either way.
 
 ## Using the app
 
@@ -66,7 +81,7 @@ Read this before you start:
 - **Album and playlist pages** have Play and Shuffle buttons. Hover an album cover and click its play badge to start it right away.
 - **Search** covers the whole Apple Music catalog, or switch to *Your Library*.
 - **Playback bar**: shuffle, previous, play/pause, next, repeat (all / one), a seek bar you can click or drag, love, volume, and **Up Next**, which opens the queue panel.
-- The **gear** (top right) opens Settings: account, appearance (System / Light / Dark), music folders, lossless preference, sync interval and the browser player.
+- The **gear** (top right) opens Settings: account, appearance (System / Light / Dark), music folders, lossless preference, sync interval and the player (window or browser tab).
 
 | Shortcut | |
 |---|---|
@@ -99,7 +114,8 @@ rmhusic logout            forget the sign-in and the local mirror
 |---|---|---|
 | `storefront` | your account's | two-letter country code |
 | `language` | storefront default | e.g. `en-GB` |
-| `bridge_port` | `47823` | port of the local browser player |
+| `bridge_port` | `47823` | port of the local player page |
+| `builtin_player` | `true` | macOS/Windows: play in rMhusic's player window instead of a browser tab |
 | `music_dirs` | `[]` | folders scanned for your own files |
 | `prefer_local_lossless` | `true` | play a matched lossless file instead of streaming |
 | `auto_sync_minutes` | `15` | background sync interval (0 = off) |
@@ -120,6 +136,7 @@ crates/rmhusic
   bridge.rs   localhost server + MusicKit JS page: sign-in and full-track playback over WebSocket
               (random per-session key, Origin check)
   local.rs    file scanning (lofty) and ISRC/metadata matching
+  webplayer.rs  player window (macOS/Windows): the system web view runs the bridge page in a child process
   player.rs   queue actor choosing local file → MusicKit stream → preview for each track; rodio/Symphonia output
   gui/        native interface (egui/eframe): pages, song tables, drawn icons, theme
   assets/fonts/  Inter typeface, embedded in the binary
