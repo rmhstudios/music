@@ -78,7 +78,10 @@ impl PlayerStatus {
 
 #[derive(Debug)]
 pub enum PlayerCmd {
-    PlayQueue { items: Vec<QueueItem>, start: usize },
+    PlayQueue {
+        items: Vec<QueueItem>,
+        start: usize,
+    },
     Append(Vec<QueueItem>),
     PlayNext(Vec<QueueItem>),
     Jump(usize),
@@ -86,7 +89,12 @@ pub enum PlayerCmd {
     Next,
     Prev,
     SeekBy(f64),
+    SeekTo(f64),
     VolumeBy(f32),
+    SetVolume(f32),
+    /// Attach the browser player (after first-run setup).
+    SetBridge(Bridge),
+    SetPreferLocal(bool),
     ToggleShuffle,
     CycleRepeat,
     Stop,
@@ -167,6 +175,10 @@ impl Actor {
         loop {
             tokio::select! {
                 cmd = rx.recv() => match cmd {
+                    Some(PlayerCmd::SetBridge(b)) => {
+                        bridge_rx = Some(b.subscribe_status());
+                        self.bridge = Some(b);
+                    }
                     Some(cmd) => self.handle(cmd).await,
                     None => break,
                 },
@@ -269,8 +281,16 @@ impl Actor {
                 let target = (self.position() + delta).max(0.0);
                 self.seek_to(target);
             }
-            PlayerCmd::VolumeBy(delta) => {
-                self.volume = (self.volume + delta).clamp(0.0, 1.0);
+            PlayerCmd::SeekTo(t) => self.seek_to(t.max(0.0)),
+            PlayerCmd::SetBridge(b) => self.bridge = Some(b),
+            PlayerCmd::SetPreferLocal(on) => self.opts.prefer_local_lossless = on,
+            PlayerCmd::VolumeBy(_) | PlayerCmd::SetVolume(_) => {
+                self.volume = match cmd {
+                    PlayerCmd::SetVolume(v) => v,
+                    PlayerCmd::VolumeBy(d) => self.volume + d,
+                    _ => unreachable!(),
+                }
+                .clamp(0.0, 1.0);
                 self.local.send(LocalCmd::Volume(self.volume));
                 if let Some(b) = &self.bridge {
                     b.send(BridgeCommand::Volume { value: self.volume });
@@ -382,11 +402,11 @@ impl Actor {
             }) {
                 Ok(Backend::MusicKit)
             } else {
-                Err(anyhow!("browser player disconnected"))
+                Err(anyhow!("The browser player tab is not connected"))
             }
         } else if let Some(url) = item.song.preview_url.clone() {
             self.message =
-                Some("Preview only: open the player bridge (o) and sign in for full tracks".into());
+                Some("Playing a 30-second preview. Sign in and keep the browser player open for full tracks.".into());
             match self.fetch(&url).await {
                 Ok(bytes) => {
                     self.local_duration = 30.0;
@@ -398,7 +418,7 @@ impl Actor {
             }
         } else {
             Err(anyhow!(
-                "no source for \"{}\": connect the browser player (o) or add a local copy",
+                "Can't play “{}”: sign in and open the browser player, or add your own copy of it",
                 item.song.name
             ))
         };
@@ -461,7 +481,9 @@ impl Actor {
         let st = self.bridge_status();
         if !st.connected {
             self.state = PlayState::Paused;
-            self.message = Some("browser player disconnected; reopen it with o".into());
+            self.message = Some(
+                "The browser player tab was closed. Reopen it from Home to keep streaming.".into(),
+            );
             return;
         }
         if let Some((seq, err)) = &st.error {

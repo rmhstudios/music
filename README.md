@@ -1,10 +1,12 @@
 # amusic
 
-A native Apple Music client written in Rust, with a terminal UI.
+A native desktop client for Apple Music, written in Rust. It runs on Linux, macOS and Windows.
+
+![amusic showing a playlist (demo library with made-up artists)](docs/screenshot.png)
 
 - **Sign in with your Apple ID** through Apple's own sign-in page, so two-factor authentication, passkeys and Sign in with Apple all work. amusic never sees your password.
 - **Two-way library sync** with your iCloud Music Library. Songs, albums, artists, playlists and love/dislike ratings are mirrored to a local SQLite database, removals included. Changes you make in amusic (add to library, new playlists, adding tracks, ratings) are applied at once and sent to Apple. If you're offline, they are queued and retried.
-- **Full-track streaming** of the Apple Music catalog through MusicKit, controlled from the terminal. Plays are reported to Apple, so they appear in Recently Played and affect recommendations on your other devices.
+- **Full-track streaming** of the Apple Music catalog through MusicKit, controlled from the app. Plays are reported to Apple, so they appear in Recently Played and affect recommendations on your other devices.
 - **Lossless playback of files you own.** Point amusic at your FLAC/ALAC/WAV/AIFF collection. It matches files to library songs by ISRC, or by title, artist and duration. A matched song plays from your file, decoded locally at its native sample rate and bit depth.
 - Catalog search, albums, artist top songs, Recently Played, a play queue with shuffle and repeat, and a 30-second preview fallback.
 
@@ -29,7 +31,7 @@ Read this before you start:
    cargo build --release
    ```
 
-   On Linux, install the ALSA headers first (`libasound2-dev` on Debian/Ubuntu, `alsa-lib-devel` on Fedora). Prebuilt binaries for Linux, macOS and Windows (x64 and arm64) are attached to each CI run.
+   On Linux, install the ALSA headers first (`libasound2-dev` on Debian/Ubuntu, `alsa-lib-devel` on Fedora). At runtime the app needs a desktop session (X11 or Wayland) with OpenGL and `libxkbcommon`, which every desktop already has. Prebuilt binaries for Linux, macOS and Windows (x64 and arm64) are attached to each CI run.
 
 3. **Configure:**
 
@@ -52,24 +54,30 @@ Read this before you start:
    ```bash
    amusic sync
    amusic scan          # index your lossless files
-   amusic               # full-screen player
+   amusic               # open the app
    ```
 
-   In the player, press `o` to open the browser player tab. Leave it open: it's the streaming engine. Without it, catalog tracks fall back to 30-second previews. Your own files play without it.
+   Or skip the command line: open `amusic`, enter the key details on the welcome screen, and click **Sign In** on Home. Keep the browser player tab that opens: it's the streaming engine. Without it, catalog tracks fall back to 30-second previews. Your own files play without it.
 
-## Using the player
+## Using the app
 
-| Keys | |
+- **Sidebar**: search, Home, Recently Played, your library (Recently Added, Artists, Albums, Songs, Lossless Files) and your playlists. Use **+** to create a playlist.
+- **Double-click** a song to play it with the songs around it. **Right-click** a song for Play Next, Add to Up Next, Add to Library, Add to Playlist, Love, Suggest Less, Go to Album and Go to Artist.
+- **Album and playlist pages** have Play and Shuffle buttons. Hover an album cover and click its play badge to start it right away.
+- **Search** covers the whole Apple Music catalog, or switch to *Your Library*.
+- **Playback bar**: shuffle, previous, play/pause, next, repeat (all / one), a seek bar you can click or drag, love, volume, and **Up Next**, which opens the queue panel.
+- The **gear** (top right) opens Settings: account, music folders, lossless preference, sync interval and the browser player.
+
+| Shortcut | |
 |---|---|
-| `1`–`8`, `Tab` | Songs, Albums, Artists, Playlists, Search, Recently Played, Local Lossless, Up Next |
-| `j`/`k`, `Enter`, `Esc` | move, play/open, back |
-| `/` | filter the list; in Search, query the Apple Music catalog |
-| `space` `n` `b` `[` `]` `-` `=` | play/pause, next, previous, seek, volume |
-| `z` `r` `e` `E` `x` | shuffle, repeat, add to Up Next, play next, stop |
-| `a` `p` `N` `l` `D` | add to library, add to playlist, new playlist, love, dislike |
-| `S` `o` `?` | sync now, open browser player, help |
+| `Space` | play / pause |
+| `←` `→` | seek 10 s |
+| `Ctrl/⌘ ←` `Ctrl/⌘ →` | previous / next |
+| `Ctrl/⌘ ↑` `Ctrl/⌘ ↓` | volume |
+| `Ctrl/⌘ F` | search |
+| `Esc` | back |
 
-The quality column shows Apple's audio traits (Lossless, Hi-Res, Atmos) for catalog tracks. It shows a green `FLAC 24/96`-style label when one of your files will be played instead.
+The quality column shows Apple's audio traits (Lossless, Hi-Res). It shows a green `FLAC 24/96`-style badge when one of your own lossless files will be played instead. The playback bar always says what you're actually hearing.
 
 ## Other commands
 
@@ -79,7 +87,7 @@ amusic search <term>     catalog search
 amusic songs [--filter]  list library songs (tab-separated)
 amusic playlists         list playlists
 amusic outbox            changes waiting to be sent (--clear-failed)
-amusic play <files>      play local files
+amusic play <files>      open the app and play local files
 amusic logout            forget the sign-in and the local mirror
 ```
 
@@ -112,5 +120,5 @@ crates/amusic
               (random per-session key, Origin check)
   local.rs    file scanning (lofty) and ISRC/metadata matching
   player.rs   queue actor choosing local file → MusicKit stream → preview for each track; rodio/Symphonia output
-  tui.rs      ratatui interface
+  gui/        native interface (egui/eframe): pages, song tables, drawn icons, theme
 ```

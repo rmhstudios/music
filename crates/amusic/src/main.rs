@@ -2,12 +2,13 @@
 
 mod bridge;
 mod config;
+mod gui;
 mod local;
 mod player;
 mod queue;
 mod store;
 mod sync;
-mod tui;
+mod util;
 
 use anyhow::{bail, Context, Result};
 use apple_music_api::client::ClientConfig;
@@ -28,8 +29,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Open the full-screen player (the default).
-    Tui,
+    /// Open the app window (the default).
+    Gui,
     /// Store Apple Developer credentials (MusicKit key or ready-made developer token).
     Setup {
         /// Apple Developer Team ID.
@@ -87,7 +88,7 @@ enum Command {
         #[arg(long)]
         clear_failed: bool,
     },
-    /// Play local audio files (FLAC, ALAC, WAV, AIFF, MP3…).
+    /// Open the app and play these local audio files (FLAC, ALAC, WAV, AIFF, MP3…).
     Play { files: Vec<PathBuf> },
 }
 
@@ -95,14 +96,78 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let paths = Paths::discover()?;
     paths.ensure()?;
-    let is_tui = matches!(
-        cli.command,
-        None | Some(Command::Tui) | Some(Command::Play { .. })
-    );
-    init_logging(&paths, is_tui);
-
     let rt = tokio::runtime::Runtime::new()?;
-    rt.block_on(run(cli, paths))
+    match cli.command {
+        None | Some(Command::Gui) => {
+            init_logging(&paths, true);
+            run_gui(&rt, paths, Vec::new())
+        }
+        Some(Command::Play { files }) => {
+            init_logging(&paths, true);
+            if files.is_empty() {
+                bail!("give one or more audio files");
+            }
+            run_gui(&rt, paths, files)
+        }
+        Some(cmd) => {
+            init_logging(&paths, false);
+            rt.block_on(run(cmd, paths))
+        }
+    }
+}
+
+/// Open the window. The GUI owns the main thread (required on macOS);
+/// networking, sync and playback run on the tokio runtime.
+fn run_gui(rt: &tokio::runtime::Runtime, paths: Paths, files: Vec<PathBuf>) -> Result<()> {
+    let _enter = rt.enter();
+    let config = Config::load(&paths)?;
+    let store = Store::open(&paths.database())?;
+    let (client, bridge) = if config.has_developer_credentials() {
+        let client = make_client(&config, &paths)?;
+        let bridge = rt
+            .block_on(bridge::Bridge::start(
+                config.bridge_port,
+                config.developer_token()?,
+            ))
+            .ok();
+        (client, bridge)
+    } else {
+        (AppleMusicClient::new(ClientConfig::new(""))?, None)
+    };
+    let player = player::spawn(
+        bridge.clone(),
+        client.http().clone(),
+        player::PlayerOptions {
+            prefer_local_lossless: config.prefer_local_lossless,
+        },
+    );
+    if !files.is_empty() {
+        let mut items = Vec::new();
+        for f in files {
+            let lf = local::probe(&f).with_context(|| format!("reading {}", f.display()))?;
+            items.push(player::QueueItem {
+                song: SongRow {
+                    id: format!("file:{}", f.display()),
+                    name: lf.title.clone(),
+                    artist: lf.artist.clone(),
+                    album: lf.album.clone(),
+                    duration_ms: lf.duration_ms,
+                    ..Default::default()
+                },
+                local: Some(lf),
+            });
+        }
+        player.send(player::PlayerCmd::PlayQueue { items, start: 0 });
+    }
+    gui::run(gui::Ctx {
+        paths,
+        config,
+        store,
+        client,
+        bridge,
+        player,
+        rt: rt.handle().clone(),
+    })
 }
 
 fn init_logging(paths: &Paths, to_file: bool) {
@@ -136,9 +201,9 @@ fn make_client(config: &Config, paths: &Paths) -> Result<AppleMusicClient> {
     Ok(AppleMusicClient::new(cc)?)
 }
 
-async fn run(cli: Cli, paths: Paths) -> Result<()> {
+async fn run(command: Command, paths: Paths) -> Result<()> {
     let mut config = Config::load(&paths)?;
-    match cli.command.unwrap_or(Command::Tui) {
+    match command {
         Command::Setup {
             team_id,
             key_id,
@@ -172,7 +237,7 @@ async fn run(cli: Cli, paths: Paths) -> Result<()> {
             config.developer_token().context("credentials don't work")?;
             config.save(&paths)?;
             println!("Saved {}", paths.config_file().display());
-            println!("Developer token OK. Next: `amusic login`, or just `amusic` and press o.");
+            println!("Developer token OK. Next: `amusic login`, or just open `amusic`.");
         }
 
         Command::Login {
@@ -302,7 +367,7 @@ async fn run(cli: Cli, paths: Paths) -> Result<()> {
                         s.id,
                         s.name,
                         s.artist,
-                        tui::fmt_ms(s.duration_ms),
+                        util::fmt_ms(s.duration_ms),
                         s.quality_badge()
                     );
                 }
@@ -414,86 +479,7 @@ async fn run(cli: Cli, paths: Paths) -> Result<()> {
             }
         }
 
-        Command::Play { files } => {
-            if files.is_empty() {
-                bail!("give one or more audio files");
-            }
-            let store = Store::open(&paths.database())?;
-            let http = reqwest::Client::new();
-            let player = player::spawn(
-                None,
-                http,
-                player::PlayerOptions {
-                    prefer_local_lossless: true,
-                },
-            );
-            let mut items = Vec::new();
-            for f in files {
-                let lf = local::probe(&f).with_context(|| format!("reading {}", f.display()))?;
-                items.push(player::QueueItem {
-                    song: SongRow {
-                        id: format!("file:{}", f.display()),
-                        name: lf.title.clone(),
-                        artist: lf.artist.clone(),
-                        album: lf.album.clone(),
-                        duration_ms: lf.duration_ms,
-                        ..Default::default()
-                    },
-                    local: Some(lf),
-                });
-            }
-            player.send(player::PlayerCmd::PlayQueue { items, start: 0 });
-            tui::run(tui::Ctx {
-                client: AppleMusicClient::new(ClientConfig::new(
-                    config.developer_token().unwrap_or_default(),
-                ))?,
-                paths,
-                config,
-                store,
-                bridge: None,
-                player,
-            })
-            .await?;
-        }
-
-        Command::Tui => {
-            let store = Store::open(&paths.database())?;
-            let (client, bridge) = if config.has_developer_credentials() {
-                let client = make_client(&config, &paths)?;
-                let bridge = bridge::Bridge::start(config.bridge_port, config.developer_token()?)
-                    .await
-                    .ok();
-                if let Some(b) = &bridge {
-                    if !client.is_signed_in() && config.open_browser {
-                        let _ = b.open_in_browser();
-                    }
-                }
-                (client, bridge)
-            } else {
-                eprintln!(
-                    "No Apple Music developer credentials yet: run `amusic setup` (see README)."
-                );
-                eprintln!("Starting in local-files-only mode…");
-                std::thread::sleep(Duration::from_secs(2));
-                (AppleMusicClient::new(ClientConfig::new(""))?, None)
-            };
-            let player = player::spawn(
-                bridge.clone(),
-                client.http().clone(),
-                player::PlayerOptions {
-                    prefer_local_lossless: config.prefer_local_lossless,
-                },
-            );
-            tui::run(tui::Ctx {
-                paths,
-                config,
-                store,
-                client,
-                bridge,
-                player,
-            })
-            .await?;
-        }
+        Command::Gui | Command::Play { .. } => unreachable!("handled in main"),
     }
     Ok(())
 }

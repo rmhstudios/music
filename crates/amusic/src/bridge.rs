@@ -142,6 +142,14 @@ pub struct Bridge {
     shared: Arc<Shared>,
 }
 
+impl std::fmt::Debug for Bridge {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Bridge")
+            .field("port", &self.shared.port)
+            .finish()
+    }
+}
+
 impl Bridge {
     /// Start the server on `127.0.0.1:port`. If the port is taken, a free port
     /// is used instead (a developer token restricted to an origin then won't work).

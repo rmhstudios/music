@@ -18,14 +18,6 @@ impl Repeat {
             Repeat::One => Repeat::Off,
         }
     }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Repeat::Off => "",
-            Repeat::All => "repeat",
-            Repeat::One => "repeat one",
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
