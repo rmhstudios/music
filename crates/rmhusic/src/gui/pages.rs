@@ -95,7 +95,7 @@ impl App {
             ui.painter().rect_filled(r, CornerRadius::same(6), ACCENT);
             widgets::paint_icon(ui.painter(), r.shrink(5.0), Icon::Note, Color32::WHITE);
             ui.label(
-                RichText::new("amusic")
+                RichText::new("rMhusic")
                     .size(18.0)
                     .strong()
                     .color(pal.strong),
@@ -577,8 +577,8 @@ impl App {
                 ui.painter().rect_filled(r, CornerRadius::same(18), ACCENT);
                 widgets::paint_icon(ui.painter(), r.shrink(20.0), Icon::Note, Color32::WHITE);
                 ui.add_space(10.0);
-                ui.label(RichText::new("Welcome to amusic").size(28.0).strong().color(pal.strong));
-                ui.label(RichText::new("Connect amusic to Apple Music once, then sign in with your Apple ID.").color(pal.muted));
+                ui.label(RichText::new("Welcome to rMhusic").size(28.0).strong().color(pal.strong));
+                ui.label(RichText::new("Connect rMhusic to Apple Music once, then sign in with your Apple ID.").color(pal.muted));
                 ui.add_space(18.0);
             });
             egui::Frame::new().fill(pal.sidebar).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
@@ -643,8 +643,8 @@ impl App {
                     ui.label(RichText::new("Sign in to Apple Music").size(19.0).strong().color(pal.strong));
                     ui.label(
                         RichText::new(
-                            "Sign-in happens on Apple's own page in your browser; amusic never sees your password. \
-                             Keep that browser tab open afterwards: it streams full tracks for amusic.",
+                            "Sign-in happens on Apple's own page in your browser; rMhusic never sees your password. \
+                             Keep that browser tab open afterwards: it streams full tracks for rMhusic.",
                         )
                         .color(pal.muted),
                     );
@@ -1555,7 +1555,7 @@ impl App {
                             let b = s.quality_badge();
                             if !b.is_empty() {
                                 ui.label(RichText::new(b).small().color(pal.faint))
-                                    .on_hover_text("Apple offers this in lossless on its own devices. amusic streams it in AAC 256; add your own lossless copy to hear it lossless here.");
+                                    .on_hover_text("Apple offers this in lossless on its own devices. rMhusic streams it in AAC 256; add your own lossless copy to hear it lossless here.");
                             }
                         }
                     });
@@ -1680,7 +1680,7 @@ impl App {
                 }
                 Dialog::SignOut => {
                     ui.heading("Sign out of Apple Music?");
-                    ui.label("amusic forgets your sign-in and its copy of your library. Your Apple Music library itself is not changed.");
+                    ui.label("rMhusic forgets your sign-in and its copy of your library. Your Apple Music library itself is not changed.");
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         if widgets::pill_button(ui, None, "Sign Out", true).clicked() {
@@ -1699,6 +1699,10 @@ impl App {
         });
         if modal.should_close() && !matches!(dialog, Dialog::NewPlaylist { .. }) {
             keep = false;
+        }
+        if !keep && matches!(dialog, Dialog::Settings(_)) {
+            // Saved: the new choice. Cancelled or dismissed: undo the preview.
+            theme::set_appearance(ctx, self.c.config.appearance);
         }
         if keep {
             self.dialog = Some(dialog);
@@ -1736,6 +1740,20 @@ impl App {
                 .color(pal.faint),
             );
         }
+        ui.separator();
+
+        ui.label(RichText::new("Appearance").strong());
+        ui.horizontal(|ui| {
+            use crate::config::Appearance;
+            let before = d.config.appearance;
+            ui.selectable_value(&mut d.config.appearance, Appearance::System, "System");
+            ui.selectable_value(&mut d.config.appearance, Appearance::Light, "Light");
+            ui.selectable_value(&mut d.config.appearance, Appearance::Dark, "Dark");
+            if d.config.appearance != before {
+                // Preview right away; Cancel puts the saved choice back.
+                theme::set_appearance(ui.ctx(), d.config.appearance);
+            }
+        });
         ui.separator();
 
         ui.label(RichText::new("Lossless files").strong());
@@ -1819,7 +1837,7 @@ impl App {
         ui.label(RichText::new("Streaming").strong());
         ui.label(
             RichText::new(
-                "Full tracks stream through Apple's MusicKit in a browser tab that amusic controls (AAC 256 kbps). \
+                "Full tracks stream through Apple's MusicKit in a browser tab that rMhusic controls (AAC 256 kbps). \
                  Apple only delivers lossless streams to its own apps, so lossless here comes from your own files.",
             )
             .small()

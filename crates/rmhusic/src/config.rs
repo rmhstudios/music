@@ -36,6 +36,17 @@ pub struct Config {
     pub sync_ratings: bool,
     /// Open the bridge page in the default browser automatically.
     pub open_browser: bool,
+    /// Window appearance: follow the system, or force light or dark.
+    pub appearance: Appearance,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Appearance {
+    #[default]
+    System,
+    Light,
+    Dark,
 }
 
 impl Default for Config {
@@ -53,11 +64,12 @@ impl Default for Config {
             auto_sync_minutes: 15,
             sync_ratings: true,
             open_browser: true,
+            appearance: Appearance::System,
         }
     }
 }
 
-/// Where amusic keeps its files. `AMUSIC_HOME` overrides both directories.
+/// Where rmhusic keeps its files. `RMHUSIC_HOME` overrides both directories.
 #[derive(Debug, Clone)]
 pub struct Paths {
     pub config_dir: PathBuf,
@@ -66,14 +78,14 @@ pub struct Paths {
 
 impl Paths {
     pub fn discover() -> Result<Self> {
-        if let Ok(home) = std::env::var("AMUSIC_HOME") {
+        if let Ok(home) = std::env::var("RMHUSIC_HOME") {
             let p = PathBuf::from(home);
             return Ok(Self {
                 config_dir: p.clone(),
                 data_dir: p,
             });
         }
-        let dirs = directories::ProjectDirs::from("dev", "rmhstudios", "amusic")
+        let dirs = directories::ProjectDirs::from("dev", "rmhstudios", "rmhusic")
             .context("could not determine a home directory")?;
         Ok(Self {
             config_dir: dirs.config_dir().to_path_buf(),
@@ -94,7 +106,7 @@ impl Paths {
     }
 
     pub fn log_file(&self) -> PathBuf {
-        self.data_dir.join("amusic.log")
+        self.data_dir.join("rmhusic.log")
     }
 
     pub fn ensure(&self) -> Result<()> {
@@ -122,15 +134,15 @@ impl Config {
     }
 
     pub fn has_developer_credentials(&self) -> bool {
-        std::env::var("AMUSIC_DEVELOPER_TOKEN").is_ok()
+        std::env::var("RMHUSIC_DEVELOPER_TOKEN").is_ok()
             || self.developer_token.is_some()
             || (self.team_id.is_some() && self.key_id.is_some() && self.key_path.is_some())
     }
 
-    /// A developer token: the `AMUSIC_DEVELOPER_TOKEN` variable, a token signed
+    /// A developer token: the `RMHUSIC_DEVELOPER_TOKEN` variable, a token signed
     /// from the configured MusicKit key, or the stored ready-made token.
     pub fn developer_token(&self) -> Result<String> {
-        if let Ok(t) = std::env::var("AMUSIC_DEVELOPER_TOKEN") {
+        if let Ok(t) = std::env::var("RMHUSIC_DEVELOPER_TOKEN") {
             return Ok(t);
         }
         if let (Some(team), Some(key_id), Some(path)) =
@@ -145,12 +157,12 @@ impl Config {
         if let Some(t) = &self.developer_token {
             if let Some(left) = apple_music_api::token::seconds_until_expiry(t) {
                 if left <= 0 {
-                    bail!("the configured developer token has expired; run `amusic setup` again");
+                    bail!("the configured developer token has expired; run `rmhusic setup` again");
                 }
             }
             return Ok(t.clone());
         }
-        bail!("no Apple Music developer credentials yet; run `amusic setup` first (see README)")
+        bail!("no Apple Music developer credentials yet; run `rmhusic setup` first (see README)")
     }
 }
 
@@ -215,6 +227,9 @@ mod tests {
         let back = Config::load(&paths).unwrap();
         assert_eq!(back.team_id.as_deref(), Some("TEAM"));
         assert_eq!(back.bridge_port, 47823);
+        assert_eq!(back.appearance, Appearance::System);
+        let cfg: Config = toml::from_str("appearance = \"light\"").unwrap();
+        assert_eq!(cfg.appearance, Appearance::Light);
 
         save_user_token(&paths, "tok\n").unwrap();
         assert_eq!(load_user_token(&paths).as_deref(), Some("tok"));

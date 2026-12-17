@@ -3,10 +3,10 @@
 //! Apple's own sign-in (Apple ID with two-factor, passkeys, Sign in with
 //! Apple) and DRM-protected full-length playback are only offered to
 //! third-party apps through **MusicKit**. On Linux and Windows that means
-//! MusicKit JS running in a real browser. amusic serves one small page on
+//! MusicKit JS running in a real browser. rmhusic serves one small page on
 //! `localhost` that:
 //!
-//! 1. runs Apple's sign-in, then hands the Music User Token back to amusic, and
+//! 1. runs Apple's sign-in, then hands the Music User Token back to rmhusic, and
 //! 2. stays open as the playback engine, controlled over a WebSocket. Its plays
 //!    are reported to Apple like any official player's, so they appear in
 //!    Recently Played and count toward recommendations on your other devices.
@@ -173,7 +173,7 @@ impl Bridge {
         let shared = Arc::new(Shared {
             secret,
             port,
-            app_name: "amusic".into(),
+            app_name: "rMhusic".into(),
             developer_token: RwLock::new(developer_token),
             commands,
             status: watch::channel(BridgeStatus::default()).0,
@@ -259,7 +259,7 @@ fn check_key(shared: &Shared, k: &str) -> Result<(), Response> {
     } else {
         Err((
             StatusCode::FORBIDDEN,
-            "missing or wrong session key; open the link amusic printed",
+            "missing or wrong session key; open the link rMhusic printed",
         )
             .into_response())
     }

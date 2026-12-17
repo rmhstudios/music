@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/apple-music-api", "crates/amusic"]
+members = ["crates/apple-music-api", "crates/rmhusic"]
 
 [workspace.package]
 version = "0.1.0"

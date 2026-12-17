@@ -1,4 +1,4 @@
-//! amusic's look: its own coral accent, soft surfaces, rounded artwork.
+//! rMhusic's look: its own coral accent, soft surfaces, rounded artwork.
 
 use eframe::egui::{self, Color32, CornerRadius, FontFamily, FontId, Stroke, TextStyle, Theme};
 
@@ -45,6 +45,16 @@ pub fn palette(ui: &egui::Ui) -> Palette {
             strong: Color32::from_gray(20),
         }
     }
+}
+
+/// Follow the system, or force light or dark mode.
+pub fn set_appearance(ctx: &egui::Context, a: crate::config::Appearance) {
+    use crate::config::Appearance;
+    ctx.set_theme(match a {
+        Appearance::System => egui::ThemePreference::System,
+        Appearance::Light => egui::ThemePreference::Light,
+        Appearance::Dark => egui::ThemePreference::Dark,
+    });
 }
 
 pub fn apply(ctx: &egui::Context) {

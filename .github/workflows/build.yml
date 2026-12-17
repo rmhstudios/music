@@ -73,9 +73,9 @@ jobs:
       - name: Package
         shell: bash
         run: |
-          name=amusic-${{ matrix.name }}
+          name=rmhusic-${{ matrix.name }}
           mkdir -p "dist/$name"
-          bin=target/${{ matrix.target }}/release/amusic
+          bin=target/${{ matrix.target }}/release/rmhusic
           [ "$RUNNER_OS" = "Windows" ] && bin="$bin.exe"
           cp "$bin" README.md "dist/$name/"
           cd dist
@@ -87,7 +87,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: amusic-${{ matrix.name }}
+          name: rmhusic-${{ matrix.name }}
           path: |
             dist/*.tar.gz
             dist/*.zip

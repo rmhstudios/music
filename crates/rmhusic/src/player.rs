@@ -560,7 +560,7 @@ impl LocalAudio {
         let state = Arc::new(Mutex::new(LocalState::default()));
         let st = state.clone();
         std::thread::Builder::new()
-            .name("amusic-audio".into())
+            .name("rmhusic-audio".into())
             .spawn(move || audio_thread(rx, st))
             .expect("spawn audio thread");
         Self { tx, state }

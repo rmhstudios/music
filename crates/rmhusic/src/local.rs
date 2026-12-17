@@ -1,9 +1,9 @@
 //! Lossless playback from audio files you own.
 //!
-//! Apple's lossless streams are FairPlay-encrypted, and amusic does not get
+//! Apple's lossless streams are FairPlay-encrypted, and rmhusic does not get
 //! around that DRM. To hear a library song in true lossless, keep your own copy
 //! (a CD rip, or a FLAC/ALAC purchase from Qobuz, Bandcamp, HDtracks and so on)
-//! in a music folder. amusic indexes those files and matches them to library
+//! in a music folder. rmhusic indexes those files and matches them to library
 //! songs by ISRC, or by title, artist and duration. A matched song plays from
 //! the file, decoded locally at its native sample rate and bit depth.
 

@@ -65,35 +65,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "amusic"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "apple-music-api",
- "axum",
- "chrono",
- "clap",
- "directories",
- "eframe",
- "egui_extras",
- "futures-util",
- "image",
- "lofty",
- "open",
- "rand 0.8.8",
- "reqwest",
- "rodio",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "toml",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "android-activity"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3418,6 +3389,35 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rmhusic"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "apple-music-api",
+ "axum",
+ "chrono",
+ "clap",
+ "directories",
+ "eframe",
+ "egui_extras",
+ "futures-util",
+ "image",
+ "lofty",
+ "open",
+ "rand 0.8.8",
+ "reqwest",
+ "rodio",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

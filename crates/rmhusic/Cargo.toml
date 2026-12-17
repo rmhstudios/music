@@ -1,12 +1,12 @@
 [package]
-name = "amusic"
+name = "rmhusic"
 description = "Native terminal Apple Music client written in Rust"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "amusic"
+name = "rmhusic"
 path = "src/main.rs"
 
 [dependencies]

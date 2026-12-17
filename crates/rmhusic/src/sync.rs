@@ -1,6 +1,6 @@
 //! Two-way library sync.
 //!
-//! * **Push**: edits made in amusic (add to library, new playlists, adding
+//! * **Push**: edits made in rmhusic (add to library, new playlists, adding
 //!   tracks, love/dislike) are applied to the local mirror right away and
 //!   queued in the outbox. Each sync sends the outbox to Apple first, in order.
 //! * **Pull**: the whole library is then fetched and the local mirror made to

@@ -35,7 +35,7 @@ impl ClientConfig {
             storefront: None,
             language: None,
             base_url: DEFAULT_BASE_URL.to_string(),
-            user_agent: concat!("amusic/", env!("CARGO_PKG_VERSION")).to_string(),
+            user_agent: concat!("rmhusic/", env!("CARGO_PKG_VERSION")).to_string(),
         }
     }
 }

@@ -1,4 +1,4 @@
-//! amusic: a native terminal client for Apple Music.
+//! rMhusic: a native desktop client for Apple Music.
 
 mod bridge;
 mod config;
@@ -21,7 +21,7 @@ use crate::config::{Config, Paths};
 use crate::store::{SongRow, Store};
 
 #[derive(Parser)]
-#[command(name = "amusic", version, about = "Native terminal client for Apple Music", long_about = None)]
+#[command(name = "rmhusic", version, about = "rMhusic: native desktop client for Apple Music", long_about = None)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
@@ -172,7 +172,7 @@ fn run_gui(rt: &tokio::runtime::Runtime, paths: Paths, files: Vec<PathBuf>) -> R
 
 fn init_logging(paths: &Paths, to_file: bool) {
     use tracing_subscriber::EnvFilter;
-    let filter = EnvFilter::try_from_env("AMUSIC_LOG").unwrap_or_else(|_| EnvFilter::new("warn"));
+    let filter = EnvFilter::try_from_env("RMHUSIC_LOG").unwrap_or_else(|_| EnvFilter::new("warn"));
     if to_file {
         if let Ok(file) = std::fs::OpenOptions::new()
             .create(true)
@@ -237,7 +237,7 @@ async fn run(command: Command, paths: Paths) -> Result<()> {
             config.developer_token().context("credentials don't work")?;
             config.save(&paths)?;
             println!("Saved {}", paths.config_file().display());
-            println!("Developer token OK. Next: `amusic login`, or just open `amusic`.");
+            println!("Developer token OK. Next: `rmhusic login`, or just open `rmhusic`.");
         }
 
         Command::Login {
@@ -262,7 +262,7 @@ async fn run(command: Command, paths: Paths) -> Result<()> {
                 "Signed in. Storefront: {sf}{}",
                 storefront.map(|s| format!(" [{s}]")).unwrap_or_default()
             );
-            println!("Run `amusic sync` to mirror your library, or start `amusic`.");
+            println!("Run `rmhusic sync` to mirror your library, or start `rmhusic`.");
         }
 
         Command::Logout => {
@@ -287,7 +287,7 @@ async fn run(command: Command, paths: Paths) -> Result<()> {
                         Err(e) => format!("error: {e}"),
                     }
                 } else {
-                    "not configured: run `amusic setup`".into()
+                    "not configured: run `rmhusic setup`".into()
                 }
             );
             println!(
@@ -295,7 +295,7 @@ async fn run(command: Command, paths: Paths) -> Result<()> {
                 if config::load_user_token(&paths).is_some() {
                     "signed in"
                 } else {
-                    "signed out: run `amusic login`"
+                    "signed out: run `rmhusic login`"
                 }
             );
             println!("library:     {s} songs, {a} albums, {ar} artists, {p} playlists");
@@ -321,7 +321,7 @@ async fn run(command: Command, paths: Paths) -> Result<()> {
         Command::Sync => {
             let client = make_client(&config, &paths)?;
             if !client.is_signed_in() {
-                bail!("not signed in: run `amusic login`");
+                bail!("not signed in: run `rmhusic login`");
             }
             let store = Store::open(&paths.database())?;
             let progress = |m: &str| eprintln!("  {m}");
@@ -450,7 +450,7 @@ async fn run(command: Command, paths: Paths) -> Result<()> {
             }
             config.save(&paths)?;
             if config.music_dirs.is_empty() {
-                bail!("no music folders: `amusic scan ~/Music`");
+                bail!("no music folders: `rmhusic scan ~/Music`");
             }
             let store = Store::open(&paths.database())?;
             let report = local::scan(&store, &config.music_dirs, &|n, p| {

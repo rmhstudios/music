@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS ratings (
     value INTEGER NOT NULL
 );
 
--- Changes made in amusic that still have to be sent to Apple.
+-- Changes made in rmhusic that still have to be sent to Apple.
 CREATE TABLE IF NOT EXISTS outbox (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     op         TEXT NOT NULL,

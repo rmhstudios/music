@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>amusic · player bridge</title>
+<title>rMhusic · player bridge</title>
 <style>
   :root { color-scheme: light dark; --accent: #e0457b; --muted: #8a8a93; }
   * { box-sizing: border-box; }
@@ -30,17 +30,17 @@
 </head>
 <body>
 <main>
-  <h1>amusic player bridge</h1>
+  <h1>rMhusic player bridge</h1>
   <p class="muted" id="lead">Connecting to MusicKit…</p>
   <button id="action" hidden></button>
   <div class="row">
     <span class="pill" id="auth">signed out</span>
-    <span class="pill" id="link">amusic: connecting</span>
+    <span class="pill" id="link">rMhusic: connecting</span>
   </div>
   <div id="np"></div>
   <progress id="bar" max="1" value="0" hidden></progress>
   <p class="muted" style="margin-top:18px">Keep this tab open while you listen: it is the
-     streaming engine amusic controls from the terminal. Closing it pauses Apple Music playback;
+     streaming engine rMhusic controls. Closing it pauses Apple Music playback;
      local lossless files keep playing.</p>
 </main>
 <script>
@@ -61,7 +61,7 @@ function render() {
   $("auth").textContent = authorized ? "signed in" : "signed out";
   $("auth").className = "pill " + (authorized ? "ok" : "");
   const open = ws && ws.readyState === WebSocket.OPEN;
-  $("link").textContent = superseded ? "amusic: moved to another tab" : open ? "amusic: connected" : "amusic: reconnecting";
+  $("link").textContent = superseded ? "rMhusic: moved to another tab" : open ? "rMhusic: connected" : "rMhusic: reconnecting";
   $("link").className = "pill " + (open ? "ok" : "bad");
 
   const btn = $("action");
@@ -71,7 +71,7 @@ function render() {
   } else if (!music) {
     btn.hidden = true;
   } else if (!authorized) {
-    $("lead").textContent = "Sign in with your Apple ID on Apple's own page. amusic never sees your password; it only gets a Music User Token.";
+    $("lead").textContent = "Sign in with your Apple ID on Apple's own page. rMhusic never sees your password; it only gets a Music User Token.";
     btn.textContent = "Sign in to Apple Music";
     btn.hidden = false;
   } else if (!armed) {
@@ -79,7 +79,7 @@ function render() {
     btn.textContent = "Start playback engine";
     btn.hidden = false;
   } else {
-    $("lead").textContent = "Ready. Control playback from amusic.";
+    $("lead").textContent = "Ready. Control playback from rMhusic.";
     btn.hidden = true;
   }
 
@@ -181,7 +181,7 @@ $("action").addEventListener("click", async () => {
 
 async function boot() {
   const res = await fetch("/config?k=" + encodeURIComponent(key));
-  if (!res.ok) { $("lead").textContent = "This link has expired. Use the link amusic printed."; return; }
+  if (!res.ok) { $("lead").textContent = "This link has expired. Use the link rMhusic printed."; return; }
   const cfg = await res.json();
   if (!window.MusicKit) await new Promise((r) => document.addEventListener("musickitloaded", r, { once: true }));
   await MusicKit.configure({ developerToken: cfg.developerToken, app: { name: cfg.appName, build: cfg.build } });

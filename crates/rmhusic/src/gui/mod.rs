@@ -35,18 +35,19 @@ pub struct Ctx {
 pub fn run(ctx: Ctx) -> Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("amusic")
-            .with_app_id("amusic")
+            .with_title("rMhusic")
+            .with_app_id("rmhusic")
             .with_inner_size([1240.0, 800.0])
             .with_min_inner_size([860.0, 560.0]),
         ..Default::default()
     };
     eframe::run_native(
-        "amusic",
+        "rmhusic",
         options,
         Box::new(|cc| {
             egui_extras::install_image_loaders(&cc.egui_ctx);
             theme::apply(&cc.egui_ctx);
+            theme::set_appearance(&cc.egui_ctx, ctx.config.appearance);
             Ok(Box::new(App::new(ctx, cc.egui_ctx.clone())))
         }),
     )
@@ -1021,8 +1022,8 @@ impl eframe::App for App {
 
         // Window title follows the song.
         let title = match &self.status.current {
-            Some(item) => format!("{} — {} · amusic", item.song.name, item.song.artist),
-            None => "amusic".to_string(),
+            Some(item) => format!("{} — {} · rMhusic", item.song.name, item.song.artist),
+            None => "rMhusic".to_string(),
         };
         if title != self.last_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
