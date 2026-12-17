@@ -370,7 +370,7 @@ impl App {
                         ("● sign in", Color32::from_rgb(230, 170, 60))
                     };
                     ui.label(RichText::new(txt).small().color(c))
-                        .on_hover_text("The browser player tab is connected");
+                        .on_hover_text("The player is connected");
                 }
             });
         });
@@ -708,13 +708,14 @@ impl App {
                 egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.label(RichText::new("Sign in to Apple Music").size(19.0).family(theme::semibold()).color(pal.strong));
-                    ui.label(
-                        RichText::new(
-                            "Sign-in happens on Apple's own page in your browser; rMhusic never sees your password. \
-                             Keep that browser tab open afterwards: it streams full tracks for rMhusic.",
-                        )
-                        .color(pal.muted),
-                    );
+                    let how = if self.uses_player_window() {
+                        "Sign-in happens on Apple's own page in rMhusic's player window; rMhusic never sees your password. \
+                         Keep that window open afterwards (minimized is fine): it streams full tracks."
+                    } else {
+                        "Sign-in happens on Apple's own page in your browser; rMhusic never sees your password. \
+                         Keep that browser tab open afterwards: it streams full tracks for rMhusic."
+                    };
+                    ui.label(RichText::new(how).color(pal.muted));
                     ui.add_space(theme::space::S);
                     if widgets::pill_button(ui, None, "Sign In", true).clicked() {
                         self.actions.push(Action::SignIn);
@@ -725,7 +726,7 @@ impl App {
                 egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(12)).inner_margin(Margin::same(14)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Open the browser player to stream full tracks (otherwise you'll hear 30-second previews).").color(pal.muted));
+                        ui.label(RichText::new("Open the player to stream full tracks (otherwise you'll hear 30-second previews).").color(pal.muted));
                         if ui.button("Open player").clicked() {
                             self.actions.push(Action::SignIn);
                         }
@@ -1929,15 +1930,21 @@ impl App {
         });
         ui.separator();
         ui.label(RichText::new("Streaming").family(theme::semibold()));
+        if crate::webplayer::supported() {
+            ui.checkbox(
+                &mut d.config.builtin_player,
+                "Play in rMhusic's own player window instead of a browser tab",
+            );
+        }
         ui.label(
             RichText::new(
-                "Full tracks stream through Apple's MusicKit in a browser tab that rMhusic controls (AAC 256 kbps). \
-                 Apple only delivers lossless streams to its own apps, so lossless here comes from your own files.",
+                "Full tracks stream through Apple's MusicKit, running in a player that rMhusic controls. \
+                 Apple decides the stream quality; for guaranteed lossless, add your own lossless files.",
             )
             .small()
             .color(pal.muted),
         );
-        if ui.button("Open browser player").clicked() {
+        if ui.button("Open player").clicked() {
             self.actions.push(Action::SignIn);
         }
         ui.add_space(theme::space::M);

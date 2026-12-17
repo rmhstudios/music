@@ -402,11 +402,13 @@ impl Actor {
             }) {
                 Ok(Backend::MusicKit)
             } else {
-                Err(anyhow!("The browser player tab is not connected"))
+                Err(anyhow!("The player is not connected"))
             }
         } else if let Some(url) = item.song.preview_url.clone() {
-            self.message =
-                Some("Playing a 30-second preview. Sign in and keep the browser player open for full tracks.".into());
+            self.message = Some(
+                "Playing a 30-second preview. Sign in and keep the player open for full tracks."
+                    .into(),
+            );
             match self.fetch(&url).await {
                 Ok(bytes) => {
                     self.local_duration = 30.0;
@@ -418,7 +420,7 @@ impl Actor {
             }
         } else {
             Err(anyhow!(
-                "Can't play “{}”: sign in and open the browser player, or add your own copy of it",
+                "Can't play “{}”: sign in and open the player, or add your own copy of it",
                 item.song.name
             ))
         };
@@ -482,7 +484,7 @@ impl Actor {
         if !st.connected {
             self.state = PlayState::Paused;
             self.message = Some(
-                "The browser player tab was closed. Reopen it from Home to keep streaming.".into(),
+                "The player was closed. Reopen it from Home or Settings to keep streaming.".into(),
             );
             return;
         }

@@ -234,6 +234,8 @@ pub struct App {
     pub(crate) shown_page: Option<Page>,
     pub(crate) page_changed_at: Instant,
     pub(crate) content_rect: egui::Rect,
+    /// rMhusic's own player window (macOS and Windows), when open.
+    player_window: Option<crate::webplayer::PlayerWindow>,
 }
 
 impl App {
@@ -275,6 +277,7 @@ impl App {
             shown_page: None,
             page_changed_at: Instant::now(),
             content_rect: egui::Rect::NOTHING,
+            player_window: None,
         };
         app.reload_library();
         if let Some(b) = app.c.bridge.clone() {
@@ -620,30 +623,56 @@ impl App {
         self.spawn(async move {
             Some(match Bridge::start(port, token).await {
                 Ok(b) => AppEvent::BridgeReady(b),
-                Err(e) => AppEvent::Toast(format!("Couldn't start the browser player: {e}"), true),
+                Err(e) => AppEvent::Toast(format!("Couldn't start the player: {e}"), true),
             })
         });
     }
 
+    /// Does this platform and configuration use the built-in player window?
+    pub(crate) fn uses_player_window(&self) -> bool {
+        crate::webplayer::supported() && self.c.config.builtin_player
+    }
+
+    /// Open the player: rMhusic's own window where available, else a browser tab.
     fn sign_in(&mut self) {
-        match &self.c.bridge {
-            Some(b) => {
-                if b.open_in_browser().is_err() {
-                    self.toast(
-                        format!("Open this link in your browser: {}", b.url()),
-                        false,
-                    );
-                } else {
-                    self.toast(
-                        "Finish signing in in your browser, and keep that tab open for playback.",
-                        false,
-                    );
+        let Some(b) = self.c.bridge.clone() else {
+            self.ensure_bridge();
+            self.toast("Starting the player…", false);
+            return;
+        };
+        if self.uses_player_window() {
+            if self.player_window.as_mut().is_some_and(|w| w.is_running()) {
+                self.toast("The player window is already open.", false);
+                return;
+            }
+            let minimized = self.signed_in();
+            match crate::webplayer::PlayerWindow::spawn(&b.url(), minimized) {
+                Ok(w) => {
+                    self.player_window = Some(w);
+                    if !minimized {
+                        self.toast(
+                            "Sign in with your Apple ID in the player window. Keep it open (minimized is fine) for full tracks.",
+                            false,
+                        );
+                    }
+                    return;
                 }
+                Err(e) => self.toast(
+                    format!("Couldn't open the player window ({e}). Using your browser instead."),
+                    true,
+                ),
             }
-            None => {
-                self.ensure_bridge();
-                self.toast("Starting the browser player…", false);
-            }
+        }
+        if b.open_in_browser().is_err() {
+            self.toast(
+                format!("Open this link in your browser: {}", b.url()),
+                false,
+            );
+        } else {
+            self.toast(
+                "Finish signing in in your browser, and keep that tab open for playback.",
+                false,
+            );
         }
     }
 
@@ -960,7 +989,9 @@ impl App {
                 self.c.player.send(PlayerCmd::SetBridge(b.clone()));
                 self.watch_sign_in(b.clone());
                 self.c.bridge = Some(b);
-                if !self.signed_in() {
+                // The player window opens by itself (minimized once signed in);
+                // a browser tab only opens on its own for sign-in.
+                if !self.signed_in() || self.uses_player_window() {
                     self.sign_in();
                 }
             }

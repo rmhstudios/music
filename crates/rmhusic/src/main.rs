@@ -9,6 +9,7 @@ mod queue;
 mod store;
 mod sync;
 mod util;
+mod webplayer;
 
 use anyhow::{bail, Context, Result};
 use apple_music_api::client::ClientConfig;
@@ -31,6 +32,13 @@ struct Cli {
 enum Command {
     /// Open the app window (the default).
     Gui,
+    /// The built-in player window (started by the app; macOS and Windows).
+    #[command(hide = true)]
+    Webplayer {
+        url: String,
+        #[arg(long)]
+        minimized: bool,
+    },
     /// Store Apple Developer credentials (MusicKit key or ready-made developer token).
     Setup {
         /// Apple Developer Team ID.
@@ -94,6 +102,10 @@ enum Command {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
+    if let Some(Command::Webplayer { url, minimized }) = &cli.command {
+        // Its own process: it owns this process's main thread and event loop.
+        return webplayer::run(url, *minimized);
+    }
     let paths = Paths::discover()?;
     paths.ensure()?;
     let rt = tokio::runtime::Runtime::new()?;
@@ -479,7 +491,9 @@ async fn run(command: Command, paths: Paths) -> Result<()> {
             }
         }
 
-        Command::Gui | Command::Play { .. } => unreachable!("handled in main"),
+        Command::Gui | Command::Play { .. } | Command::Webplayer { .. } => {
+            unreachable!("handled in main")
+        }
     }
     Ok(())
 }
