@@ -1,4 +1,5 @@
-//! rMhusic's look: its own coral accent, soft surfaces, rounded artwork.
+//! rMhusic's look: minimal and quiet. Its own coral accent used sparingly,
+//! soft translucent surfaces, generous spacing, rounded artwork.
 
 use eframe::egui::{self, Color32, CornerRadius, FontFamily, FontId, Stroke, TextStyle, Theme};
 
@@ -29,27 +30,27 @@ pub fn palette(ui: &egui::Ui) -> Palette {
         Palette {
             muted: Color32::from_gray(160),
             faint: Color32::from_gray(105),
-            hover: Color32::from_white_alpha(14),
-            selected: Color32::from_white_alpha(26),
+            hover: Color32::from_white_alpha(10),
+            selected: Color32::from_white_alpha(20),
             placeholder: Color32::from_rgb(52, 52, 60),
             strong: Color32::from_gray(240),
-            glass: Color32::from_rgba_unmultiplied(34, 34, 42, 135),
-            glass_stroke: Color32::from_white_alpha(28),
-            wash: Color32::from_rgba_unmultiplied(18, 18, 22, 175),
-            shadow: Color32::from_black_alpha(90),
+            glass: Color32::from_rgba_unmultiplied(30, 30, 36, 170),
+            glass_stroke: Color32::from_white_alpha(16),
+            wash: Color32::from_rgba_unmultiplied(20, 20, 24, 215),
+            shadow: Color32::from_black_alpha(50),
         }
     } else {
         Palette {
             muted: Color32::from_gray(105),
             faint: Color32::from_gray(150),
-            hover: Color32::from_black_alpha(10),
-            selected: Color32::from_black_alpha(20),
+            hover: Color32::from_black_alpha(7),
+            selected: Color32::from_black_alpha(14),
             placeholder: Color32::from_rgb(226, 226, 232),
             strong: Color32::from_gray(20),
-            glass: Color32::from_rgba_unmultiplied(255, 255, 255, 150),
-            glass_stroke: Color32::from_white_alpha(170),
-            wash: Color32::from_rgba_unmultiplied(255, 255, 255, 205),
-            shadow: Color32::from_black_alpha(36),
+            glass: Color32::from_rgba_unmultiplied(250, 250, 252, 185),
+            glass_stroke: Color32::from_black_alpha(10),
+            wash: Color32::from_rgba_unmultiplied(255, 255, 255, 232),
+            shadow: Color32::from_black_alpha(18),
         }
     }
 }
@@ -70,9 +71,9 @@ pub fn apply(ctx: &egui::Context) {
             style.text_styles = [
                 (
                     TextStyle::Heading,
-                    FontId::new(26.0, FontFamily::Proportional),
+                    FontId::new(30.0, FontFamily::Proportional),
                 ),
-                (TextStyle::Body, FontId::new(14.0, FontFamily::Proportional)),
+                (TextStyle::Body, FontId::new(14.5, FontFamily::Proportional)),
                 (
                     TextStyle::Button,
                     FontId::new(14.0, FontFamily::Proportional),
@@ -87,9 +88,9 @@ pub fn apply(ctx: &egui::Context) {
                 ),
             ]
             .into();
-            style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+            style.spacing.item_spacing = egui::vec2(10.0, 8.0);
             style.spacing.button_padding = egui::vec2(12.0, 6.0);
-            style.spacing.interact_size.y = 26.0;
+            style.spacing.interact_size.y = 28.0;
             style.spacing.scroll.floating = true;
             let v = &mut style.visuals;
             v.selection.bg_fill = ACCENT.gamma_multiply(0.35);
@@ -116,12 +117,17 @@ pub fn apply(ctx: &egui::Context) {
                 v.extreme_bg_color = Color32::from_rgb(44, 44, 50);
                 v.widgets.inactive.weak_bg_fill = Color32::from_rgb(48, 48, 55);
                 v.widgets.hovered.weak_bg_fill = Color32::from_rgb(60, 60, 68);
+                // Quiet row highlights in tables and lists.
+                v.widgets.hovered.bg_fill = Color32::from_white_alpha(12);
+                v.faint_bg_color = Color32::from_white_alpha(4);
             } else {
                 v.panel_fill = Color32::WHITE;
                 v.window_fill = Color32::from_rgb(252, 252, 253);
                 v.extreme_bg_color = Color32::from_rgb(236, 236, 240);
                 v.widgets.inactive.weak_bg_fill = Color32::from_rgb(234, 234, 238);
                 v.widgets.hovered.weak_bg_fill = Color32::from_rgb(222, 222, 228);
+                v.widgets.hovered.bg_fill = Color32::from_black_alpha(10);
+                v.faint_bg_color = Color32::from_black_alpha(4);
             }
         });
     }
@@ -141,8 +147,8 @@ pub fn glass_frame(
         .outer_margin(outer)
         .inner_margin(inner)
         .shadow(egui::epaint::Shadow {
-            offset: [0, 8],
-            blur: 28,
+            offset: [0, 10],
+            blur: 36,
             spread: 0,
             color: pal.shadow,
         })

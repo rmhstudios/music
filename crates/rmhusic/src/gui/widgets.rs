@@ -110,14 +110,23 @@ pub fn paint_icon(p: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
                 })
                 .collect();
             if icon == Icon::HeartFilled {
-                // The curve is not convex: fill with a fan from the center.
-                for w in pts.windows(2) {
-                    p.add(Shape::convex_polygon(
-                        vec![c, w[0], w[1]],
-                        color,
-                        Stroke::new(0.5, color),
-                    ));
-                }
+                // Two lobes and a point: clean at any size, unlike a fan of
+                // thin triangles whose edges spike at small sizes.
+                let r = s * 0.48;
+                let (a, top) = (s * 0.43, c.y - s * 0.22);
+                p.circle_filled(pos2(c.x - a, top), r, color);
+                p.circle_filled(pos2(c.x + a, top), r, color);
+                let k = std::f32::consts::FRAC_1_SQRT_2;
+                p.add(Shape::convex_polygon(
+                    vec![
+                        pos2(c.x - a - r * k, top + r * k),
+                        pos2(c.x, top - r * 0.2),
+                        pos2(c.x + a + r * k, top + r * k),
+                        pos2(c.x, c.y + s * 0.82),
+                    ],
+                    color,
+                    Stroke::NONE,
+                ));
             } else {
                 p.add(Shape::line(pts, stroke));
             }
@@ -451,17 +460,22 @@ pub fn tile_play_clicked(resp: &Response, width: f32) -> bool {
 /// A sidebar row with an icon. Returns the response.
 pub fn nav_item(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Response {
     let pal = theme::palette(ui);
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
     if selected {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(8), pal.selected);
+            .rect_filled(rect, CornerRadius::same(10), pal.selected);
     } else if resp.hovered() {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(8), pal.hover);
+            .rect_filled(rect, CornerRadius::same(10), pal.hover);
     }
     let icon_rect =
         Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), vec2(15.0, 15.0));
-    paint_icon(ui.painter(), icon_rect, icon, ACCENT);
+    paint_icon(
+        ui.painter(),
+        icon_rect,
+        icon,
+        if selected { ACCENT } else { pal.muted },
+    );
     let mut job = egui::text::LayoutJob::simple_singleline(
         label.to_string(),
         egui::FontId::proportional(14.0),
@@ -480,13 +494,13 @@ pub fn nav_item(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Respons
 /// A small playlist thumbnail row in the sidebar.
 pub fn playlist_item(ui: &mut Ui, url: Option<&str>, label: &str, selected: bool) -> Response {
     let pal = theme::palette(ui);
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
     if selected {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(8), pal.selected);
+            .rect_filled(rect, CornerRadius::same(10), pal.selected);
     } else if resp.hovered() {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(8), pal.hover);
+            .rect_filled(rect, CornerRadius::same(10), pal.hover);
     }
     let art = Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), vec2(22.0, 22.0));
     paint_artwork(ui, art, url, 4, Icon::List);
@@ -553,23 +567,25 @@ pub fn badge(ui: &mut Ui, text: &str, color: Color32) {
 }
 
 pub fn section_title(ui: &mut Ui, text: &str) {
-    ui.add_space(6.0);
+    ui.add_space(14.0);
     ui.label(
         egui::RichText::new(text)
-            .size(19.0)
+            .size(20.0)
             .strong()
             .color(theme::palette(ui).strong),
     );
-    ui.add_space(4.0);
+    ui.add_space(6.0);
 }
 
 pub fn sidebar_heading(ui: &mut Ui, text: &str) {
-    ui.add_space(10.0);
-    ui.label(
-        egui::RichText::new(text)
-            .size(11.5)
-            .strong()
-            .color(theme::palette(ui).faint),
-    );
+    ui.add_space(16.0);
+    ui.horizontal(|ui| {
+        ui.add_space(8.0);
+        ui.label(
+            egui::RichText::new(text)
+                .size(11.5)
+                .color(theme::palette(ui).faint),
+        );
+    });
     ui.add_space(2.0);
 }

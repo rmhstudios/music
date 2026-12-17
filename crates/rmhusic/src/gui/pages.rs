@@ -157,20 +157,22 @@ impl App {
                         self.actions.push(Action::Navigate(target));
                     }
                 };
-                widgets::sidebar_heading(ui, "APPLE MUSIC");
+                widgets::sidebar_heading(ui, "Apple Music");
                 nav(ui, Icon::Home, "Home", Page::Home);
                 nav(ui, Icon::Search, "Search", Page::Search);
                 nav(ui, Icon::Clock, "Recently Played", Page::Recent);
 
-                widgets::sidebar_heading(ui, "LIBRARY");
+                widgets::sidebar_heading(ui, "Library");
                 nav(ui, Icon::Clock, "Recently Added", Page::RecentlyAdded);
                 nav(ui, Icon::Person, "Artists", Page::Artists);
                 nav(ui, Icon::Album, "Albums", Page::Albums);
                 nav(ui, Icon::Note, "Songs", Page::Songs);
                 nav(ui, Icon::Disc, "Lossless Files", Page::Local);
 
+                ui.add_space(16.0);
                 ui.horizontal(|ui| {
-                    widgets::sidebar_heading(ui, "PLAYLISTS");
+                    ui.add_space(8.0);
+                    ui.label(RichText::new("Playlists").size(11.5).color(pal.faint));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if widgets::icon_button(ui, Icon::Plus, 11.0, pal.muted, "New Playlist")
                             .clicked()
@@ -288,10 +290,16 @@ impl App {
                 ui.horizontal(|ui| {
                     let bar_w = (mid - 110.0).min(560.0);
                     ui.add_space(((mid - bar_w - 96.0) / 2.0).max(0.0));
+                    // Nothing to time while idle: keep the layout, hide the numbers.
+                    let time_color = if st.current.is_some() {
+                        pal.faint
+                    } else {
+                        Color32::TRANSPARENT
+                    };
                     ui.label(
                         RichText::new(fmt_secs(st.position))
                             .small()
-                            .color(pal.faint),
+                            .color(time_color),
                     );
                     let frac = if st.duration > 0.0 {
                         (st.position / st.duration) as f32
@@ -307,7 +315,7 @@ impl App {
                     ui.label(
                         RichText::new(fmt_secs(st.duration))
                             .small()
-                            .color(pal.faint),
+                            .color(time_color),
                     );
                 });
             });
@@ -569,7 +577,7 @@ impl App {
     fn header(&mut self, ui: &mut Ui, title: &str, count: Option<usize>) {
         let pal = theme::palette(ui);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(title).size(28.0).strong().color(pal.strong));
+            ui.label(RichText::new(title).size(32.0).strong().color(pal.strong));
             if let Some(n) = count {
                 ui.label(RichText::new(n.to_string()).size(15.0).color(pal.faint));
             }
@@ -587,7 +595,7 @@ impl App {
                 });
             }
         });
-        ui.add_space(10.0);
+        ui.add_space(14.0);
     }
 
     fn empty(&self, ui: &mut Ui, msg: &str) {
@@ -1036,7 +1044,7 @@ impl App {
             ui.vertical(|ui| {
                 ui.add_space(52.0);
                 ui.label(RichText::new(kind).small().strong().color(pal.faint));
-                ui.label(RichText::new(title).size(28.0).strong().color(pal.strong));
+                ui.label(RichText::new(title).size(32.0).strong().color(pal.strong));
                 if !sub.is_empty() {
                     let r = ui.add(
                         egui::Label::new(RichText::new(sub).size(18.0).color(ACCENT))
@@ -1071,7 +1079,10 @@ impl App {
             meta = format!("{g} · {meta}");
         }
         if lossless > 0 {
-            meta.push_str(&format!(" · {lossless} lossless local"));
+            meta.push_str(&format!(" · {lossless} lossless from your files"));
+        } else if let Some(b) = uniform_badge(&songs) {
+            // Said once here instead of on every track row.
+            meta.push_str(&format!(" · {b}"));
         }
         let s2 = songs.clone();
         self.collection_header(
@@ -1494,6 +1505,8 @@ impl App {
         let show_album = kind != TableKind::Album;
         let row_h = if show_art { 44.0 } else { 36.0 };
         let playlists = self.editable_playlists();
+        // An album page already names a shared quality in its header.
+        let hide_badge = kind == TableKind::Album && uniform_badge(songs).is_some();
 
         let mut table = TableBuilder::new(ui)
             .id_salt(id)
@@ -1584,7 +1597,7 @@ impl App {
                         }
                         _ => {
                             let b = s.quality_badge();
-                            if !b.is_empty() {
+                            if !b.is_empty() && !hide_badge {
                                 ui.label(RichText::new(b).small().color(pal.faint))
                                     .on_hover_text("Apple offers this in lossless on its own devices. rMhusic streams it in AAC 256; add your own lossless copy to hear it lossless here.");
                             }
@@ -1957,4 +1970,10 @@ impl App {
                 });
         }
     }
+}
+
+/// The quality every song shares, if they all share a non-empty one.
+fn uniform_badge(songs: &[SongRow]) -> Option<&'static str> {
+    let first = songs.first()?.quality_badge();
+    (!first.is_empty() && songs.iter().all(|s| s.quality_badge() == first)).then_some(first)
 }

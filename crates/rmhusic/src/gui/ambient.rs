@@ -108,9 +108,9 @@ impl Ambient {
         }
         // Tone the colors down so text on glass stays readable.
         let wash = if dark {
-            Color32::from_rgba_unmultiplied(12, 12, 16, 120)
+            Color32::from_rgba_unmultiplied(14, 14, 18, 150)
         } else {
-            Color32::from_rgba_unmultiplied(248, 248, 252, 120)
+            Color32::from_rgba_unmultiplied(246, 246, 250, 150)
         };
         p.rect_filled(rect, 0.0, wash);
     }
