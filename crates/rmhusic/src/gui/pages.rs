@@ -36,47 +36,78 @@ struct Header<'a> {
 impl App {
     pub(crate) fn draw(&mut self, ui: &mut Ui) {
         let pal = theme::palette(ui);
+        let full = ui.max_rect();
+        self.ambient.paint(ui, full);
+        let gap = 10i8;
 
         egui::Panel::bottom("player")
-            .exact_size(84.0)
-            .frame(
-                egui::Frame::new()
-                    .fill(pal.bar)
-                    .inner_margin(Margin::symmetric(16, 10)),
-            )
+            .show_separator_line(false)
+            .exact_size(96.0)
+            .frame(theme::glass_frame(
+                &pal,
+                20,
+                Margin {
+                    left: gap,
+                    right: gap,
+                    top: 0,
+                    bottom: gap,
+                },
+                Margin::symmetric(16, 10),
+            ))
             .show(ui, |ui| self.player_bar(ui));
 
         egui::Panel::left("sidebar")
+            .show_separator_line(false)
             .resizable(true)
-            .default_size(230.0)
-            .size_range(190.0..=320.0)
-            .frame(
-                egui::Frame::new()
-                    .fill(pal.sidebar)
-                    .inner_margin(Margin::symmetric(10, 12)),
-            )
+            .default_size(240.0)
+            .size_range(200.0..=330.0)
+            .frame(theme::glass_frame(
+                &pal,
+                18,
+                Margin {
+                    left: gap,
+                    right: 0,
+                    top: gap,
+                    bottom: gap,
+                },
+                Margin::symmetric(10, 12),
+            ))
             .show(ui, |ui| self.sidebar(ui));
 
         if self.show_queue {
             egui::Panel::right("queue")
+                .show_separator_line(false)
                 .resizable(true)
-                .default_size(300.0)
-                .size_range(240.0..=420.0)
-                .frame(
-                    egui::Frame::new()
-                        .fill(pal.sidebar)
-                        .inner_margin(Margin::symmetric(12, 12)),
-                )
+                .default_size(310.0)
+                .size_range(250.0..=430.0)
+                .frame(theme::glass_frame(
+                    &pal,
+                    18,
+                    Margin {
+                        left: 0,
+                        right: gap,
+                        top: gap,
+                        bottom: gap,
+                    },
+                    Margin::symmetric(12, 12),
+                ))
                 .show(ui, |ui| self.queue_panel(ui));
         }
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(pal.content).inner_margin(Margin {
-                left: 28,
-                right: 20,
-                top: 18,
-                bottom: 0,
-            }))
+            .frame(
+                egui::Frame::new()
+                    .fill(pal.wash)
+                    .corner_radius(CornerRadius::same(18))
+                    .stroke(egui::Stroke::new(1.0, pal.glass_stroke))
+                    .outer_margin(Margin::same(gap))
+                    .inner_margin(Margin {
+                        left: 28,
+                        right: 20,
+                        top: 18,
+                        bottom: 6,
+                    }),
+            )
             .show(ui, |ui| self.content(ui));
 
         self.dialogs(ui.ctx());
@@ -581,7 +612,7 @@ impl App {
                 ui.label(RichText::new("Connect rMhusic to Apple Music once, then sign in with your Apple ID.").color(pal.muted));
                 ui.add_space(18.0);
             });
-            egui::Frame::new().fill(pal.sidebar).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
+            egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
                 ui.set_max_width(520.0);
                 ui.label(RichText::new("Apple Music access").strong().color(pal.strong));
                 ui.label(
@@ -638,7 +669,7 @@ impl App {
         ui.add_space(8.0);
         egui::ScrollArea::vertical().id_salt("home").auto_shrink([false, false]).show(ui, |ui| {
             if !self.signed_in() {
-                egui::Frame::new().fill(pal.sidebar).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
+                egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.label(RichText::new("Sign in to Apple Music").size(19.0).strong().color(pal.strong));
                     ui.label(
@@ -655,7 +686,7 @@ impl App {
                 });
                 ui.add_space(14.0);
             } else if !self.status.bridge.is_ready() {
-                egui::Frame::new().fill(pal.sidebar).corner_radius(CornerRadius::same(12)).inner_margin(Margin::same(14)).show(ui, |ui| {
+                egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(12)).inner_margin(Margin::same(14)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Open the browser player to stream full tracks (otherwise you'll hear 30-second previews).").color(pal.muted));
@@ -1864,7 +1895,7 @@ impl App {
         let pal = {
             let mut p = None;
             egui::Area::new(egui::Id::unique("corner"))
-                .anchor(egui::Align2::RIGHT_TOP, vec2(-16.0, 12.0))
+                .anchor(egui::Align2::RIGHT_TOP, vec2(-26.0, 22.0))
                 .show(ctx, |ui| {
                     let pal = theme::palette(ui);
                     p = Some(pal);
@@ -1896,7 +1927,7 @@ impl App {
             egui::Area::new(egui::Id::unique(("toast", i)))
                 .anchor(
                     egui::Align2::RIGHT_BOTTOM,
-                    vec2(-20.0, -100.0 - i as f32 * 54.0),
+                    vec2(-24.0, -118.0 - i as f32 * 54.0),
                 )
                 .interactable(false)
                 .show(ctx, |ui| {
@@ -1904,9 +1935,9 @@ impl App {
                         .fill(if *err {
                             Color32::from_rgb(150, 40, 50)
                         } else {
-                            pal.bar
+                            pal.glass.gamma_multiply(1.4)
                         })
-                        .stroke(egui::Stroke::new(1.0, pal.selected))
+                        .stroke(egui::Stroke::new(1.0, pal.glass_stroke))
                         .corner_radius(CornerRadius::same(10))
                         .inner_margin(Margin::symmetric(14, 10))
                         .shadow(egui::epaint::Shadow {

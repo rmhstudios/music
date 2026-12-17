@@ -4,6 +4,7 @@
 //! area with navigation history, an optional Up Next panel on the right, and
 //! the playback bar at the bottom.
 
+mod ambient;
 mod pages;
 pub mod theme;
 mod widgets;
@@ -228,6 +229,7 @@ pub struct App {
     last_sync: Option<Instant>,
     last_title: String,
     last_player_message: Option<String>,
+    pub(crate) ambient: ambient::Ambient,
 }
 
 impl App {
@@ -265,6 +267,7 @@ impl App {
             last_sync: None,
             last_title: String::new(),
             last_player_message: None,
+            ambient: ambient::Ambient::default(),
         };
         app.reload_library();
         if let Some(b) = app.c.bridge.clone() {
@@ -1040,6 +1043,22 @@ impl eframe::App for App {
         {
             self.start_sync();
         }
+
+        // The backdrop follows what's playing, else what's on screen.
+        let art = self
+            .status
+            .current
+            .as_ref()
+            .and_then(|i| i.song.artwork_url.clone())
+            .or_else(|| match self.history.last() {
+                Some(Page::Album(a)) => a.artwork_url.clone(),
+                Some(Page::Playlist(p)) => p.artwork_url.clone(),
+                Some(Page::Catalog(c)) => c.artwork.clone(),
+                _ => None,
+            });
+        let rt = self.c.rt.clone();
+        self.ambient
+            .set_source(&ctx, art.as_deref(), &rt, self.c.client.http());
 
         self.draw(ui);
 

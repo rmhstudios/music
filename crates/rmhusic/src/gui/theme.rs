@@ -8,41 +8,48 @@ pub const LOSSLESS: Color32 = Color32::from_rgb(64, 190, 120);
 /// Colors that differ between light and dark mode.
 #[derive(Clone, Copy)]
 pub struct Palette {
-    pub sidebar: Color32,
-    pub content: Color32,
-    pub bar: Color32,
     pub muted: Color32,
     pub faint: Color32,
     pub hover: Color32,
     pub selected: Color32,
     pub placeholder: Color32,
     pub strong: Color32,
+    /// Translucent fill of floating glass panels.
+    pub glass: Color32,
+    /// Light rim along the edge of glass panels.
+    pub glass_stroke: Color32,
+    /// Fill of the main content surface, laid over the backdrop.
+    pub wash: Color32,
+    /// Drop shadow under floating panels.
+    pub shadow: Color32,
 }
 
 pub fn palette(ui: &egui::Ui) -> Palette {
     if ui.visuals().dark_mode {
         Palette {
-            sidebar: Color32::from_rgb(30, 30, 34),
-            content: Color32::from_rgb(22, 22, 25),
-            bar: Color32::from_rgb(36, 36, 41),
             muted: Color32::from_gray(160),
             faint: Color32::from_gray(105),
             hover: Color32::from_white_alpha(14),
             selected: Color32::from_white_alpha(26),
             placeholder: Color32::from_rgb(52, 52, 60),
             strong: Color32::from_gray(240),
+            glass: Color32::from_rgba_unmultiplied(34, 34, 42, 135),
+            glass_stroke: Color32::from_white_alpha(28),
+            wash: Color32::from_rgba_unmultiplied(18, 18, 22, 175),
+            shadow: Color32::from_black_alpha(90),
         }
     } else {
         Palette {
-            sidebar: Color32::from_rgb(244, 244, 247),
-            content: Color32::from_rgb(255, 255, 255),
-            bar: Color32::from_rgb(250, 250, 252),
             muted: Color32::from_gray(105),
             faint: Color32::from_gray(150),
             hover: Color32::from_black_alpha(10),
             selected: Color32::from_black_alpha(20),
             placeholder: Color32::from_rgb(226, 226, 232),
             strong: Color32::from_gray(20),
+            glass: Color32::from_rgba_unmultiplied(255, 255, 255, 150),
+            glass_stroke: Color32::from_white_alpha(170),
+            wash: Color32::from_rgba_unmultiplied(255, 255, 255, 205),
+            shadow: Color32::from_black_alpha(36),
         }
     }
 }
@@ -118,4 +125,25 @@ pub fn apply(ctx: &egui::Context) {
             }
         });
     }
+}
+
+/// A floating, translucent, rounded panel with a light rim and soft shadow.
+pub fn glass_frame(
+    pal: &Palette,
+    radius: u8,
+    outer: egui::Margin,
+    inner: egui::Margin,
+) -> egui::Frame {
+    egui::Frame::new()
+        .fill(pal.glass)
+        .corner_radius(egui::CornerRadius::same(radius))
+        .stroke(egui::Stroke::new(1.0, pal.glass_stroke))
+        .outer_margin(outer)
+        .inner_margin(inner)
+        .shadow(egui::epaint::Shadow {
+            offset: [0, 8],
+            blur: 28,
+            spread: 0,
+            color: pal.shadow,
+        })
 }
