@@ -127,8 +127,8 @@ impl App {
             widgets::paint_icon(ui.painter(), r.shrink(5.0), Icon::Note, Color32::WHITE);
             ui.label(
                 RichText::new("rMhusic")
-                    .size(18.0)
-                    .strong()
+                    .size(19.0)
+                    .family(theme::display())
                     .color(pal.strong),
             );
         });
@@ -228,7 +228,9 @@ impl App {
                             ui.add_space(8.0);
                             ui.add(
                                 egui::Label::new(
-                                    RichText::new(&item.song.name).strong().color(pal.strong),
+                                    RichText::new(&item.song.name)
+                                        .family(theme::semibold())
+                                        .color(pal.strong),
                                 )
                                 .truncate(),
                             );
@@ -379,7 +381,7 @@ impl App {
             ui.label(
                 RichText::new("Up Next")
                     .size(17.0)
-                    .strong()
+                    .family(theme::semibold())
                     .color(pal.strong),
             );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -577,7 +579,12 @@ impl App {
     fn header(&mut self, ui: &mut Ui, title: &str, count: Option<usize>) {
         let pal = theme::palette(ui);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(title).size(32.0).strong().color(pal.strong));
+            ui.label(
+                RichText::new(title)
+                    .size(32.0)
+                    .family(theme::display())
+                    .color(pal.strong),
+            );
             if let Some(n) = count {
                 ui.label(RichText::new(n.to_string()).size(15.0).color(pal.faint));
             }
@@ -616,13 +623,13 @@ impl App {
                 ui.painter().rect_filled(r, CornerRadius::same(18), ACCENT);
                 widgets::paint_icon(ui.painter(), r.shrink(20.0), Icon::Note, Color32::WHITE);
                 ui.add_space(10.0);
-                ui.label(RichText::new("Welcome to rMhusic").size(28.0).strong().color(pal.strong));
+                ui.label(RichText::new("Welcome to rMhusic").size(30.0).family(theme::display()).color(pal.strong));
                 ui.label(RichText::new("Connect rMhusic to Apple Music once, then sign in with your Apple ID.").color(pal.muted));
                 ui.add_space(18.0);
             });
             egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
                 ui.set_max_width(520.0);
-                ui.label(RichText::new("Apple Music access").strong().color(pal.strong));
+                ui.label(RichText::new("Apple Music access").family(theme::semibold()).color(pal.strong));
                 ui.label(
                     RichText::new(
                         "Apple requires third-party players to use a MusicKit key from an Apple Developer account. \
@@ -673,13 +680,18 @@ impl App {
 
     fn home(&mut self, ui: &mut Ui) {
         let pal = theme::palette(ui);
-        ui.label(RichText::new("Home").size(28.0).strong().color(pal.strong));
+        ui.label(
+            RichText::new("Home")
+                .size(32.0)
+                .family(theme::display())
+                .color(pal.strong),
+        );
         ui.add_space(8.0);
         egui::ScrollArea::vertical().id_salt("home").auto_shrink([false, false]).show(ui, |ui| {
             if !self.signed_in() {
                 egui::Frame::new().fill(pal.glass).stroke(egui::Stroke::new(1.0, pal.glass_stroke)).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(20)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(RichText::new("Sign in to Apple Music").size(19.0).strong().color(pal.strong));
+                    ui.label(RichText::new("Sign in to Apple Music").size(19.0).family(theme::semibold()).color(pal.strong));
                     ui.label(
                         RichText::new(
                             "Sign-in happens on Apple's own page in your browser; rMhusic never sees your password. \
@@ -1043,18 +1055,39 @@ impl App {
             ui.add_space(14.0);
             ui.vertical(|ui| {
                 ui.add_space(52.0);
-                ui.label(RichText::new(kind).small().strong().color(pal.faint));
-                ui.label(RichText::new(title).size(32.0).strong().color(pal.strong));
+                ui.label(
+                    RichText::new(kind.to_uppercase())
+                        .size(11.0)
+                        .family(theme::semibold())
+                        .extra_letter_spacing(0.8)
+                        .color(pal.faint),
+                );
+                ui.label(
+                    RichText::new(title)
+                        .size(32.0)
+                        .family(theme::display())
+                        .color(pal.strong),
+                );
                 if !sub.is_empty() {
                     let r = ui.add(
-                        egui::Label::new(RichText::new(sub).size(18.0).color(ACCENT))
-                            .sense(Sense::click()),
+                        egui::Label::new(
+                            RichText::new(sub)
+                                .size(19.0)
+                                .family(theme::medium())
+                                .color(ACCENT),
+                        )
+                        .sense(Sense::click()),
                     );
                     if r.clicked() {
                         self.actions.push(Action::GoToArtist(sub.to_string()));
                     }
                 }
-                ui.label(RichText::new(meta).small().color(pal.muted));
+                ui.label(
+                    RichText::new(meta)
+                        .size(12.5)
+                        .family(theme::light())
+                        .color(pal.muted),
+                );
                 ui.add_space(8.0);
                 ui.horizontal(|ui| buttons(self, ui));
             });
@@ -1257,8 +1290,8 @@ impl App {
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new("Search")
-                    .size(28.0)
-                    .strong()
+                    .size(32.0)
+                    .family(theme::display())
                     .color(pal.strong),
             );
             ui.add_space(16.0);
@@ -1758,7 +1791,7 @@ impl App {
         let mut keep = true;
         ui.heading("Settings");
         ui.add_space(8.0);
-        ui.label(RichText::new("Account").strong());
+        ui.label(RichText::new("Account").family(theme::semibold()));
         ui.horizontal(|ui| {
             if self.signed_in() {
                 ui.label(RichText::new("Signed in to Apple Music").color(LOSSLESS));
@@ -1786,7 +1819,7 @@ impl App {
         }
         ui.separator();
 
-        ui.label(RichText::new("Appearance").strong());
+        ui.label(RichText::new("Appearance").family(theme::semibold()));
         ui.horizontal(|ui| {
             use crate::config::Appearance;
             let before = d.config.appearance;
@@ -1800,7 +1833,7 @@ impl App {
         });
         ui.separator();
 
-        ui.label(RichText::new("Lossless files").strong());
+        ui.label(RichText::new("Lossless files").family(theme::semibold()));
         ui.checkbox(
             &mut d.config.prefer_local_lossless,
             "Play my lossless copy instead of streaming when I have one",
@@ -1838,7 +1871,7 @@ impl App {
         });
         ui.separator();
 
-        ui.label(RichText::new("Sync").strong());
+        ui.label(RichText::new("Sync").family(theme::semibold()));
         ui.horizontal(|ui| {
             ui.label("Sync every");
             ui.add(
@@ -1878,7 +1911,7 @@ impl App {
             }
         });
         ui.separator();
-        ui.label(RichText::new("Streaming").strong());
+        ui.label(RichText::new("Streaming").family(theme::semibold()));
         ui.label(
             RichText::new(
                 "Full tracks stream through Apple's MusicKit in a browser tab that rMhusic controls (AAC 256 kbps). \

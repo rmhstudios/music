@@ -2,6 +2,7 @@
 //! soft translucent surfaces, generous spacing, rounded artwork.
 
 use eframe::egui::{self, Color32, CornerRadius, FontFamily, FontId, Stroke, TextStyle, Theme};
+use std::sync::Arc;
 
 pub const ACCENT: Color32 = Color32::from_rgb(255, 92, 102);
 pub const LOSSLESS: Color32 = Color32::from_rgb(64, 190, 120);
@@ -69,15 +70,9 @@ pub fn apply(ctx: &egui::Context) {
     for theme in [Theme::Dark, Theme::Light] {
         ctx.style_mut_of(theme, |style| {
             style.text_styles = [
-                (
-                    TextStyle::Heading,
-                    FontId::new(30.0, FontFamily::Proportional),
-                ),
+                (TextStyle::Heading, FontId::new(30.0, display())),
                 (TextStyle::Body, FontId::new(14.5, FontFamily::Proportional)),
-                (
-                    TextStyle::Button,
-                    FontId::new(14.0, FontFamily::Proportional),
-                ),
+                (TextStyle::Button, FontId::new(14.0, medium())),
                 (
                     TextStyle::Small,
                     FontId::new(11.5, FontFamily::Proportional),
@@ -152,4 +147,75 @@ pub fn glass_frame(
             spread: 0,
             color: pal.shadow,
         })
+}
+
+// ----------------------------------------------------------------------
+// Type: Inter (SIL Open Font License, see assets/fonts/Inter-LICENSE.txt)
+// ----------------------------------------------------------------------
+
+const FONTS: [(&str, &[u8]); 5] = [
+    (
+        "Inter-Light",
+        include_bytes!("../../assets/fonts/Inter-Light.ttf"),
+    ),
+    (
+        "Inter-Regular",
+        include_bytes!("../../assets/fonts/Inter-Regular.ttf"),
+    ),
+    (
+        "Inter-Medium",
+        include_bytes!("../../assets/fonts/Inter-Medium.ttf"),
+    ),
+    (
+        "Inter-SemiBold",
+        include_bytes!("../../assets/fonts/Inter-SemiBold.ttf"),
+    ),
+    (
+        "InterDisplay-Bold",
+        include_bytes!("../../assets/fonts/InterDisplay-Bold.ttf"),
+    ),
+];
+
+/// Thin weight for quiet, secondary details.
+pub fn light() -> FontFamily {
+    FontFamily::Name("light".into())
+}
+/// Slightly heavier than body text: labels, buttons, titles in lists.
+pub fn medium() -> FontFamily {
+    FontFamily::Name("medium".into())
+}
+/// Section titles and anything that needs emphasis.
+pub fn semibold() -> FontFamily {
+    FontFamily::Name("semibold".into())
+}
+/// Bold display cut for large page titles.
+pub fn display() -> FontFamily {
+    FontFamily::Name("display".into())
+}
+
+/// Use Inter everywhere, keeping egui's own fonts as fallbacks for symbols
+/// and emoji.
+pub fn install_fonts(ctx: &egui::Context) {
+    let mut defs = egui::FontDefinitions::default();
+    for (name, bytes) in FONTS {
+        defs.font_data
+            .insert(name.into(), Arc::new(egui::FontData::from_static(bytes)));
+    }
+    let fallbacks = defs
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    let family = |first: &str| {
+        let mut v = vec![first.to_string()];
+        v.extend(fallbacks.iter().cloned());
+        v
+    };
+    defs.families
+        .insert(FontFamily::Proportional, family("Inter-Regular"));
+    defs.families.insert(light(), family("Inter-Light"));
+    defs.families.insert(medium(), family("Inter-Medium"));
+    defs.families.insert(semibold(), family("Inter-SemiBold"));
+    defs.families.insert(display(), family("InterDisplay-Bold"));
+    ctx.set_fonts(defs);
 }

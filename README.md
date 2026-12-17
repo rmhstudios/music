@@ -122,4 +122,9 @@ crates/rmhusic
   local.rs    file scanning (lofty) and ISRC/metadata matching
   player.rs   queue actor choosing local file → MusicKit stream → preview for each track; rodio/Symphonia output
   gui/        native interface (egui/eframe): pages, song tables, drawn icons, theme
+  assets/fonts/  Inter typeface, embedded in the binary
 ```
+
+## Credits
+
+The interface is set in [Inter](https://rsms.me/inter/) by Rasmus Andersson, used under the SIL Open Font License 1.1 (`crates/rmhusic/assets/fonts/Inter-LICENSE.txt`).

@@ -320,7 +320,7 @@ const ACCENT_HOVER: Color32 = Color32::from_rgb(255, 118, 126);
 
 /// A filled pill button ("Play", "Shuffle").
 pub fn pill_button(ui: &mut Ui, icon: Option<Icon>, label: &str, primary: bool) -> Response {
-    let font = egui::FontId::proportional(14.0);
+    let font = egui::FontId::new(14.0, theme::medium());
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_string(), font, Color32::WHITE);
@@ -422,20 +422,13 @@ pub fn tile(
         ui.painter().circle_filled(btn.center(), 17.0, ACCENT);
         paint_icon(ui.painter(), btn.shrink(10.0), Icon::Play, Color32::WHITE);
     }
-    let text = |s: &str, y: f32, color: Color32, size: f32| {
-        let g = ui.painter().layout(
-            s.to_string(),
-            egui::FontId::proportional(size),
-            color,
-            width,
-        );
+    let text = |s: &str, y: f32, color: Color32, font: egui::FontId| {
+        let g = ui
+            .painter()
+            .layout(s.to_string(), font.clone(), color, width);
         let g = if g.rows.len() > 1 {
             // keep to one line with an ellipsis
-            let mut job = egui::text::LayoutJob::simple_singleline(
-                s.to_string(),
-                egui::FontId::proportional(size),
-                color,
-            );
+            let mut job = egui::text::LayoutJob::simple_singleline(s.to_string(), font, color);
             job.wrap = egui::text::TextWrapping::truncate_at_width(width);
             ui.painter().layout_job(job)
         } else {
@@ -443,8 +436,18 @@ pub fn tile(
         };
         ui.painter().galley(pos2(rect.left(), y), g, color);
     };
-    text(title, art.bottom() + 6.0, pal.strong, 13.5);
-    text(subtitle, art.bottom() + 24.0, pal.muted, 12.5);
+    text(
+        title,
+        art.bottom() + 6.0,
+        pal.strong,
+        egui::FontId::new(13.5, theme::medium()),
+    );
+    text(
+        subtitle,
+        art.bottom() + 24.0,
+        pal.muted,
+        egui::FontId::proportional(12.5),
+    );
     resp
 }
 
@@ -476,9 +479,14 @@ pub fn nav_item(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Respons
         icon,
         if selected { ACCENT } else { pal.muted },
     );
+    let family = if selected {
+        theme::medium()
+    } else {
+        egui::FontFamily::Proportional
+    };
     let mut job = egui::text::LayoutJob::simple_singleline(
         label.to_string(),
-        egui::FontId::proportional(14.0),
+        egui::FontId::new(14.0, family),
         pal.strong,
     );
     job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width() - 44.0);
@@ -553,9 +561,11 @@ pub fn seek_bar(ui: &mut Ui, fraction: f32, width: f32) -> Option<f32> {
 
 /// A rounded quality badge, e.g. `Lossless` or `FLAC 24/96`.
 pub fn badge(ui: &mut Ui, text: &str, color: Color32) {
-    let g = ui
-        .painter()
-        .layout_no_wrap(text.to_string(), egui::FontId::proportional(10.5), color);
+    let g = ui.painter().layout_no_wrap(
+        text.to_string(),
+        egui::FontId::new(10.5, theme::medium()),
+        color,
+    );
     let (rect, _) = ui.allocate_exact_size(g.size() + vec2(10.0, 4.0), Sense::hover());
     ui.painter().rect_stroke(
         rect,
@@ -571,7 +581,7 @@ pub fn section_title(ui: &mut Ui, text: &str) {
     ui.label(
         egui::RichText::new(text)
             .size(20.0)
-            .strong()
+            .family(theme::semibold())
             .color(theme::palette(ui).strong),
     );
     ui.add_space(6.0);
@@ -584,6 +594,7 @@ pub fn sidebar_heading(ui: &mut Ui, text: &str) {
         ui.label(
             egui::RichText::new(text)
                 .size(11.5)
+                .family(theme::medium())
                 .color(theme::palette(ui).faint),
         );
     });

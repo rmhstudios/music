@@ -47,6 +47,7 @@ pub fn run(ctx: Ctx) -> Result<()> {
         options,
         Box::new(|cc| {
             egui_extras::install_image_loaders(&cc.egui_ctx);
+            theme::install_fonts(&cc.egui_ctx);
             theme::apply(&cc.egui_ctx);
             theme::set_appearance(&cc.egui_ctx, ctx.config.appearance);
             Ok(Box::new(App::new(ctx, cc.egui_ctx.clone())))
