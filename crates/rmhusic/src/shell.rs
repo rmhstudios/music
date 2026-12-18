@@ -256,7 +256,7 @@ mod macos {
 
     pub fn install_menu(proxy: EventLoopProxy<UserEvent>) -> Menu {
         let menu = Menu::new();
-        let cmd = |code| Some(Accelerator::new(Some(Modifiers::SUPER), code));
+        let cmd = |code| Some(Accelerator::new(Modifiers::META, code));
 
         let app = Submenu::new("rMhusic", true);
         let _ = app.append_items(&[
@@ -287,7 +287,7 @@ mod macos {
             "Home",
             true,
             Some(Accelerator::new(
-                Some(Modifiers::SUPER | Modifiers::SHIFT),
+                Modifiers::META | Modifiers::SHIFT,
                 Code::KeyH,
             )),
         );
@@ -319,7 +319,9 @@ mod macos {
             reload.id().clone(),
             home.id().clone(),
         );
-        MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
+        // The handler must be Send + Sync; the proxy goes behind a mutex.
+        let proxy = std::sync::Mutex::new(proxy);
+        MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| {
             let script = if e.id == ids.0 {
                 "history.back()"
             } else if e.id == ids.1 {
@@ -331,8 +333,10 @@ mod macos {
             } else {
                 return;
             };
-            let _ = proxy.send_event(UserEvent::Navigate(script));
-        }));
+            if let Ok(p) = proxy.lock() {
+                let _ = p.send_event(UserEvent::Navigate(script));
+            }
+        })));
         menu
     }
 }
