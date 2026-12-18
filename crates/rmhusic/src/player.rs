@@ -3,22 +3,39 @@
 //!
 //! `bridge.js` runs inside music.apple.com. It reads the page's own player
 //! (the state Apple's web app already shows) and reports it here; it also
-//! presses play, pause, next and previous on that player when asked. It
-//! never calls Apple's API itself, and it fails quietly: if Apple changes the
-//! page and the bridge can't read it, playback still works in the window and
-//! only the extras (media keys, Discord, scrobbling, mini player) go quiet.
+//! presses play, pause, next and previous on that player when asked. It fails
+//! quietly: if Apple changes the page and the bridge can't read it, playback
+//! still works in the window and only the extras (media keys, Discord,
+//! scrobbling, mini player) go quiet.
+//!
+//! The rMhusic view (`overlay/`) asks the same in-page player for music
+//! (catalog, library, editorial pages), the requests Apple's page makes for
+//! its own screens. Tokens stay inside Apple's page; rMhusic's code never
+//! reads or stores them.
 
 use serde::{Deserialize, Serialize};
 
 /// The script injected into Apple's page.
 const BRIDGE_JS: &str = include_str!("bridge.js");
-/// rMhusic's own interface, drawn over Apple's page.
-const OVERLAY_JS: &str = include_str!("overlay.js");
+/// rMhusic's own interface, drawn over Apple's page: fragments that share
+/// one scope, in this order (later ones use what earlier ones define).
+const OVERLAY_JS: &str = concat!(
+    include_str!("overlay/core.js"),
+    include_str!("overlay/data.js"),
+    include_str!("overlay/play.js"),
+    include_str!("overlay/menu.js"),
+    include_str!("overlay/views.js"),
+    include_str!("overlay/now.js"),
+    include_str!("overlay/boot.js"),
+);
+/// Its stylesheet.
+const OVERLAY_CSS: &str = include_str!("overlay/style.css");
 
 /// The whole script for Apple's page, with its starting configuration.
 pub fn page_script(config: &serde_json::Value) -> String {
+    let style = serde_json::Value::from(OVERLAY_CSS);
     let script = format!(
-        "(() => {{\n'use strict';\nconst CONFIG = {config};\n{BRIDGE_JS}\n{OVERLAY_JS}\n}})();\n"
+        "(() => {{\n'use strict';\nconst CONFIG = {config};\nconst STYLE = {style};\n{BRIDGE_JS}\n{OVERLAY_JS}\n}})();\n"
     );
     // Debug builds with RMHUSIC_DEMO=1 get a pretend player, for working on
     // the interface without an Apple Music subscription.
@@ -249,6 +266,29 @@ mod tests {
             "credentials in the URL are refused"
         );
         assert_eq!(RawTrack::default().into_state(), NowPlaying::default());
+    }
+
+    #[test]
+    fn page_script_carries_the_whole_overlay() {
+        let script = page_script(&serde_json::json!({ "theme": "dark" }));
+        assert!(script.contains(r#"const CONFIG = {"theme":"dark"};"#));
+        // The stylesheet goes in as one JSON string, so nothing in it can end
+        // the script early.
+        assert!(script.contains(&format!(
+            "const STYLE = {};",
+            serde_json::Value::from(OVERLAY_CSS)
+        )));
+        for marker in [
+            "function viewLibrary",
+            "function viewAlbum",
+            "function mount",
+        ] {
+            assert!(script.contains(marker), "{marker} is missing");
+        }
+        assert!(
+            script.find("function viewLibrary") < script.find("function mount"),
+            "boot.js goes last"
+        );
     }
 
     #[test]
