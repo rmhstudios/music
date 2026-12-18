@@ -420,9 +420,27 @@ kbd { font: inherit; font-size: 11px; padding: 2px 6px; border-radius: 4px; back
     $$('.nav[data-view]').forEach((b) => (b.getAttribute('data-view') === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   }
 
+  // While the rMhusic view covers the window, Apple's page isn't drawn at
+  // all: its <body> skips layout and painting (our interface is mounted on
+  // <html>, outside it). Its scripts, and so the player, keep running.
+  const COVER = 'data-rmhusic-cover';
+  let coverStyle = null;
+  function cover() {
+    const html = document.documentElement;
+    if (!coverStyle) {
+      coverStyle = document.createElement('style');
+      coverStyle.textContent =
+        `@supports (content-visibility: hidden) { html[${COVER}] > body { content-visibility: hidden !important; } }` +
+        `@supports not (content-visibility: hidden) { html[${COVER}] > body { display: none !important; } }`;
+    }
+    if (!coverStyle.isConnected) html.append(coverStyle);
+    if (html.hasAttribute(COVER) !== ui.showing) html.toggleAttribute(COVER, ui.showing);
+  }
+
   function setShowing(on) {
     ui.showing = on && ui.enabled;
     if (!ui.root) return;
+    cover();
     $('.app').hidden = !ui.showing;
     $('.return').hidden = ui.showing || !ui.enabled;
     if (!ui.showing) closePalette();
@@ -616,5 +634,10 @@ kbd { font: inherit; font-size: 11px; padding: 2px 6px; border-radius: 4px; back
   listeners.push(render);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
-  // Apple's app may replace <body> children; stay mounted.
-  setInterval(() => { if (ui.host && !ui.host.isConnected) document.documentElement.append(ui.host); }, 2000);
+  // Apple's app may replace parts of the document; stay mounted, and keep
+  // its page hidden while ours shows.
+  setInterval(() => {
+    if (!ui.host) return;
+    if (!ui.host.isConnected) document.documentElement.append(ui.host);
+    cover();
+  }, 2000);

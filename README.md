@@ -10,7 +10,7 @@ rMhusic is an independent project, not affiliated with or endorsed by Apple. App
 
 ## The rMhusic view
 
-rMhusic draws its own minimal interface over Apple's page: a sidebar, a large Now playing view tinted by the cover, Up next, a player bar and a command palette. Apple's page keeps running underneath and does the actual playing; rMhusic only reads what the player is doing and presses its buttons. It makes no calls to Apple's servers of its own.
+rMhusic draws its own minimal interface over Apple's page: a sidebar, a large Now playing view tinted by the cover, Up next, a player bar and a command palette. Apple's page keeps running underneath and does the actual playing, but while the rMhusic view is showing it isn't drawn at all, so it costs no layout or painting. rMhusic only reads what the player is doing and presses its buttons. It makes no calls to Apple's servers of its own.
 
 - **Ctrl K** (⌘K on macOS) opens the command palette: search Apple Music, play, skip, switch views, open the mini player, set a sleep timer.
 - **Apple view** in the sidebar shows Apple's page itself, and the **rMhusic view** button at the top right brings the interface back. Browse, Radio and your Library open Apple's pages in Apple view.
