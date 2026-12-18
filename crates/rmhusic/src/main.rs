@@ -1,9 +1,20 @@
 //! rMhusic: Apple Music in a fast, native window.
 //!
 //! The window is a small Rust shell (tao + wry) around Apple's own web app,
-//! rendered by the operating system's web view. See `shell.rs`.
+//! rendered by the operating system's web view, with rMhusic's own interface
+//! drawn over it. See `shell.rs`.
 
+mod actions;
+mod discord;
+mod instance;
+mod media;
+mod net;
+mod player;
+mod scrobble;
+mod settings;
 mod shell;
+mod tray;
+mod update;
 mod util;
 
 use anyhow::{Context, Result};
@@ -20,6 +31,8 @@ use std::path::PathBuf;
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
+    /// An Apple Music link to open (https://music.apple.com/… or music://…).
+    link: Option<String>,
 }
 
 #[derive(Subcommand)]
@@ -28,6 +41,8 @@ enum Command {
     Reset,
     /// Show where rMhusic keeps its files.
     Paths,
+    /// Install the newest build from GitHub Releases.
+    Update,
 }
 
 /// Where rMhusic keeps its files. `RMHUSIC_HOME` overrides the location.
@@ -63,7 +78,14 @@ fn main() -> Result<()> {
     match cli.command {
         None => {
             init_logging(&paths);
-            shell::run(&paths)
+            let link = match cli.link {
+                Some(l) => Some(
+                    util::music_link(&l)
+                        .with_context(|| format!("{l} isn't an Apple Music link"))?,
+                ),
+                None => None,
+            };
+            shell::run(&paths, link)
         }
         Some(Command::Reset) => {
             shell::reset(&paths)?;
@@ -71,9 +93,17 @@ fn main() -> Result<()> {
             Ok(())
         }
         Some(Command::Paths) => {
-            println!("Data:    {}", paths.data_dir.display());
-            println!("Log:     {}", paths.log_file().display());
+            println!("Data:     {}", paths.data_dir.display());
+            println!(
+                "Settings: {}",
+                paths.data_dir.join("settings.json").display()
+            );
+            println!("Log:      {}", paths.log_file().display());
             Ok(())
+        }
+        Some(Command::Update) => {
+            let s = settings::Settings::load(&paths.data_dir.join("settings.json"));
+            update::run_cli(s.updates.channel, &paths.data_dir)
         }
     }
 }
