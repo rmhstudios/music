@@ -10,11 +10,28 @@ rMhusic is an independent project, not affiliated with or endorsed by Apple. App
 
 ## The rMhusic view
 
-rMhusic draws its own minimal interface over Apple's page: a sidebar, a large Now playing view tinted by the cover, Up next, a player bar and a command palette. Apple's page keeps running underneath and does the actual playing, but while the rMhusic view is showing it isn't drawn at all, so it costs no layout or painting. rMhusic only reads what the player is doing and presses its buttons. It makes no calls to Apple's servers of its own.
+rMhusic draws its own minimal interface over Apple's page. Apple's page keeps running underneath and does the actual playing, but while the rMhusic view is showing it isn't drawn at all, so it costs no layout or painting.
 
-- **Ctrl K** (⌘K on macOS) opens the command palette: search Apple Music, play, skip, switch views, open the mini player, set a sleep timer.
-- **Apple view** in the sidebar shows Apple's page itself, and the **rMhusic view** button at the top right brings the interface back. Browse, Radio and your Library open Apple's pages in Apple view.
-- Light and dark themes, or follow the system. To always see Apple's page instead, switch the rMhusic view off in Settings.
+Everything you browse has an rMhusic page of its own:
+
+- **Listen:** Home (recently played, made for you, heavy rotation), New, Radio and Charts by genre.
+- **Search** Apple Music or just your library, with recent searches.
+- **Library:** recently added, albums, artists, songs, playlists and music videos, with filter and sort. The sidebar lists your playlists.
+- **Albums, artists, playlists and curators**, with notes, track lists and the related shelves (more by the artist, appears on, similar artists, and so on), plus every "See all" list.
+- **Now playing** tinted by the cover, **synced lyrics** (click a line to jump to it), and **Up next**, where you can jump to any song, remove songs and switch Autoplay.
+- **Actions** on any song, album, playlist or artist, from its **…** button or a right-click: play, shuffle, play next, play later, add to or remove from your library, add to a playlist, new playlist, love, suggest less, start a station, go to album or artist, copy link.
+- Shuffle, repeat, volume and seeking in the player bar.
+
+Two things stay in Apple's own page: signing in, and watching music videos.
+
+**Where the music data comes from.** The rMhusic view asks the music player that Apple's page has already loaded for catalog, library and editorial data, the same requests Apple's page makes when you browse it. The page signs those requests itself; rMhusic never reads or stores your sign-in or any token, and nothing is sent anywhere else.
+
+Keys:
+
+- **Ctrl K** (⌘K on macOS): the command palette. Search Apple Music, play, skip, go to any page, open the mini player, set a sleep timer.
+- **Ctrl F** (⌘F): search. **Alt ←/→** (⌘[ and ⌘]): back and forward. **Space**: play or pause.
+
+**Apple view** in the sidebar shows Apple's page itself, and the **rMhusic view** button at the top right brings the interface back. Light and dark themes, or follow the system. To always see Apple's page instead, switch the rMhusic view off in Settings.
 
 ### Mini player
 
@@ -99,7 +116,7 @@ On Linux, install the WebKitGTK headers first (`libwebkit2gtk-4.1-dev` on Debian
 
 A build made on your own machine is a development build and doesn't update itself. Builds from GitHub Actions know their channel and commit.
 
-To work on the rMhusic view without signing in, run a debug build with `RMHUSIC_DEMO=1`. It plays pretend songs through a stand-in player so the interface has something to show. Release builds ignore it.
+To work on the rMhusic view without signing in, run a debug build with `RMHUSIC_DEMO=1`. It adds a pretend library (invented albums, artists, playlists and lyrics) and a stand-in player, while Apple Music's catalog, New, Radio and Charts still come from the real page. Release builds ignore it.
 
 ## How it works
 
@@ -109,7 +126,16 @@ crates/rmhusic/src
   shell.rs      windows (tao) and web views (wry): the main window, Settings and
                 the mini player; navigation rules, sign-in popups, macOS menus
   bridge.js     runs in Apple's page: reads the player's state, presses its controls
-  overlay.js    the rMhusic view, drawn in a shadow DOM over Apple's page
+  overlay/      the rMhusic view, drawn in a shadow DOM over Apple's page
+    core.js     icons, navigation, palette, dialogs
+    data.js     asks the page's player for music data
+    play.js     playing, queueing, shuffle, repeat, volume
+    menu.js     item menus and the playlist dialogs
+    views.js    Home, New, Radio, Charts, Search, Library, album, artist, playlist
+    now.js      Now playing, lyrics, Up next, the player bar
+    boot.js     the layout, routing and keyboard
+    style.css   its look
+  demo.js       pretend library and player for RMHUSIC_DEMO (debug builds only)
   ui/           the Settings and mini player pages
   player.rs     messages between the page and the app
   media.rs      media keys and the OS now-playing panel (souvlaki)

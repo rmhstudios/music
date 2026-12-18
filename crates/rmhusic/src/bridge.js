@@ -2,9 +2,9 @@
 //
 // Reads what the page's own player is playing and reports it to rMhusic, and
 // presses play, pause, next and previous on that player when rMhusic asks.
-// It makes no network requests and never calls Apple's API. Everything is
-// wrapped so that, if Apple changes the page, the bridge goes quiet instead of
-// breaking playback.
+// The bridge itself makes no network requests (the rMhusic view in overlay/
+// asks the page's player for music data). Everything is wrapped so that, if
+// Apple changes the page, the bridge goes quiet instead of breaking playback.
 //
 // This is a fragment: rMhusic wraps it, with `CONFIG` and `overlay.js`, in
 // one function, so `return` below stops the whole script.
