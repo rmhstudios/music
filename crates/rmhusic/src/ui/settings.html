@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rMhusic settings</title>
+<style>
+:root { --accent: #FF5C66; --on-accent: #111113; --bg: #111113; --card: #18181B; --field: #111113; --raised: #26262B; --line: #26262A; --text: #F2F2F3; --text2: #A1A1A8; --text3: #8A8A92; --off: #2E2E33; --knob: #C9C9CF; --warn: #FF8A8F; }
+:root.light { --on-accent: #161618; --bg: #F6F5F3; --card: #FFFFFF; --field: #F6F5F3; --raised: #ECEAE6; --line: #E2E0DC; --text: #161618; --text2: #4A4A52; --text3: #5E5E66; --off: #D9D6D1; --knob: #FFFFFF; --warn: #C2272F; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--text2); }
+a:hover { color: var(--text); }
+.shell { height: 100%; display: flex; }
+nav { width: 200px; flex: none; padding: 28px 16px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 24px; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+nav a { padding: 8px 10px; border-radius: 6px; text-decoration: none; color: var(--text2); }
+nav a:hover { color: var(--text); background: var(--raised); }
+nav .ver { margin-top: auto; padding: 0 10px; font-size: 12px; color: var(--text3); }
+main { flex: 1; min-width: 0; overflow: auto; padding: 36px 48px 64px; }
+.col { max-width: 640px; display: flex; flex-direction: column; gap: 20px; }
+h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.025em; }
+.lede { margin: 6px 0 8px; font-size: 14px; font-weight: 300; color: var(--text2); }
+section { background: var(--card); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; scroll-margin-top: 24px; }
+h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); }
+.hint { font-size: 12px; color: var(--text3); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--line); }
+h2 + .row, h2 + .hint + .row { border-top: 0; }
+.row .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sub { display: flex; flex-direction: column; gap: 8px; padding: 0 0 12px; }
+.sub[hidden] { display: none; }
+.field { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 8px; background: var(--field); font-size: 12px; color: var(--text3); }
+.field span { flex: none; width: 92px; }
+.field input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 13px; color: var(--text); }
+.switch { width: 38px; height: 22px; flex: none; border-radius: 11px; background: var(--off); position: relative; transition: background .15s; }
+.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--knob); transition: transform .15s; }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); background: #FFFFFF; }
+.btn { height: 32px; padding: 0 14px; border-radius: 16px; background: var(--raised); font-size: 13px; white-space: nowrap; }
+.btn.accent { background: var(--accent); color: var(--on-accent); font-weight: 500; }
+.btn[disabled] { opacity: .5; cursor: default; }
+.seg { display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: var(--field); }
+.seg button { height: 28px; padding: 0 12px; border-radius: 6px; font-size: 13px; color: var(--text2); }
+.seg button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+.keys { display: flex; align-items: center; gap: 6px; }
+.rec { min-width: 140px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px dashed var(--line); font-size: 12px; color: var(--text2); }
+.rec.set { border-style: solid; color: var(--text); background: var(--field); font-variant-numeric: tabular-nums; }
+.rec.listening { border-color: var(--accent); color: var(--text); }
+.clear { width: 28px; height: 28px; border-radius: 6px; color: var(--text3); }
+.clear:hover { color: var(--text); background: var(--raised); }
+.err { font-size: 12px; color: var(--warn); }
+.err:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
+</style>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Settings sections">
+  <div class="brand"><span class="dot" aria-hidden="true"></span>rMhusic</div>
+  <a href="#interface">Interface</a>
+  <a href="#integrations">Integrations</a>
+  <a href="#shortcuts">Shortcuts</a>
+  <a href="#window">Window</a>
+  <a href="#updates">Updates</a>
+  <span class="ver" id="version"></span>
+</nav>
+<main>
+<div class="col">
+  <div><h1>Settings</h1><p class="lede">Everything optional stays off until you turn it on.</p></div>
+
+  <section id="interface">
+    <h2>Interface</h2>
+    <div class="row"><div class="what"><span>rMhusic view</span><span class="hint">Our own player over Apple’s page. Switch to Apple view any time.</span></div><button class="switch" role="switch" data-key="ui.enabled" aria-label="rMhusic view"></button></div>
+    <div class="row"><span>Theme</span>
+      <div class="seg" role="group" aria-label="Theme" data-seg="ui.theme">
+        <button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="system">System</button>
+      </div></div>
+  </section>
+
+  <section id="integrations">
+    <h2>Integrations</h2>
+    <div class="row"><div class="what"><span>Media keys &amp; system controls</span><span class="hint">Play, pause and skip from your keyboard and the OS’s now-playing panel.</span></div><button class="switch" role="switch" data-key="media_controls" aria-label="Media keys and system controls"></button></div>
+
+    <div class="row"><div class="what"><span>Discord Rich Presence</span><span class="hint">Shows what you’re playing on your Discord profile.</span></div><button class="switch" role="switch" data-key="discord.enabled" aria-label="Discord Rich Presence"></button></div>
+    <div class="sub" data-when="discord.enabled">
+      <label class="field"><span>Application ID</span><input data-text="discord.client_id" inputmode="numeric" placeholder="From discord.com/developers"></label>
+      <span class="hint">Create an application named the way you want it to read (“Listening to rMhusic”) and paste its ID.</span>
+    </div>
+
+    <div class="row"><div class="what"><span>Last.fm scrobbling</span><span class="hint" id="lastfm-state"></span></div><button class="switch" role="switch" data-key="lastfm.enabled" aria-label="Last.fm scrobbling"></button></div>
+    <div class="sub" data-when="lastfm.enabled">
+      <label class="field"><span>API key</span><input data-text="lastfm.api_key" placeholder="From last.fm/api/account/create" autocomplete="off"></label>
+      <label class="field"><span>Shared secret</span><input data-text="lastfm.api_secret" type="password" autocomplete="off"></label>
+      <div class="keys"><button class="btn" id="lastfm-connect">Connect</button><button class="btn" id="lastfm-disconnect" hidden>Disconnect</button><span class="err" id="lastfm-err"></span></div>
+    </div>
+
+    <div class="row"><div class="what"><span>ListenBrainz</span><span class="hint">Send what you listen to to listenbrainz.org.</span></div><button class="switch" role="switch" data-key="listenbrainz.enabled" aria-label="ListenBrainz"></button></div>
+    <div class="sub" data-when="listenbrainz.enabled">
+      <label class="field"><span>User token</span><input data-text="listenbrainz.token" type="password" placeholder="From listenbrainz.org/settings" autocomplete="off"></label>
+    </div>
+  </section>
+
+  <section id="shortcuts">
+    <h2>Global shortcuts</h2>
+    <span class="hint" style="padding-bottom:8px">Work while rMhusic is in the background. None are set until you record one. Click, then press the keys; Esc cancels, Backspace clears.</span>
+    <div class="row"><span>Play / pause</span><div class="keys"><button class="rec" data-hotkey="play_pause"></button><button class="clear" data-clear="play_pause" aria-label="Clear">✕</button></div></div>
+    <div class="err" data-err="play_pause"></div>
+    <div class="row"><span>Next song</span><div class="keys"><button class="rec" data-hotkey="next"></button><button class="clear" data-clear="next" aria-label="Clear">✕</button></div></div>
+    <div class="err" data-err="next"></div>
+    <div class="row"><span>Previous song</span><div class="keys"><button class="rec" data-hotkey="previous"></button><button class="clear" data-clear="previous" aria-label="Clear">✕</button></div></div>
+    <div class="err" data-err="previous"></div>
+    <div class="row"><span>Show mini player</span><div class="keys"><button class="rec" data-hotkey="mini_player"></button><button class="clear" data-clear="mini_player" aria-label="Clear">✕</button></div></div>
+    <div class="err" data-err="mini_player"></div>
+    <div class="row"><span>Show rMhusic</span><div class="keys"><button class="rec" data-hotkey="show_window"></button><button class="clear" data-clear="show_window" aria-label="Clear">✕</button></div></div>
+    <div class="err" data-err="show_window"></div>
+  </section>
+
+  <section id="window">
+    <h2>Window</h2>
+    <div class="row"><span>Icon in the tray / menu bar</span><button class="switch" role="switch" data-key="tray" aria-label="Icon in the tray or menu bar"></button></div>
+    <div class="row"><div class="what"><span>Close to tray</span><span class="hint">Closing the window keeps the music playing. Needs the tray icon.</span></div><button class="switch" role="switch" data-key="close_to_tray" aria-label="Close to tray"></button></div>
+    <div class="row"><span>Open at login</span><button class="switch" role="switch" data-key="launch_at_login" aria-label="Open at login"></button></div>
+    <div class="row"><span>Keep the mini player on top</span><button class="switch" role="switch" data-key="mini_on_top" aria-label="Keep the mini player on top"></button></div>
+    <div class="err" id="window-err"></div>
+  </section>
+
+  <section id="updates">
+    <h2>Updates</h2>
+    <div class="row"><div class="what"><span>Check for updates automatically</span><span class="hint" id="update-state"></span></div><button class="switch" role="switch" data-key="updates.check" aria-label="Check for updates automatically"></button></div>
+    <div class="row"><div class="what"><span>Install updates automatically</span><span class="hint">They take effect the next time you open rMhusic.</span></div><button class="switch" role="switch" data-key="updates.auto_install" aria-label="Install updates automatically"></button></div>
+    <div class="row"><span>Channel</span>
+      <div class="seg" role="group" aria-label="Update channel" data-seg="updates.channel">
+        <button data-v="stable">Stable</button><button data-v="nightly">Nightly</button>
+      </div></div>
+    <div class="row"><span class="hint">Builds come from github.com/rmhstudios/music.</span>
+      <div class="keys"><button class="btn" id="update-check">Check now</button><button class="btn accent" id="update-install" hidden>Install</button><button class="btn accent" id="restart" hidden>Restart</button></div></div>
+  </section>
+</div>
+</main>
+</div>
+<script>
+(() => {
+  const send = (m) => window.ipc.postMessage(JSON.stringify(m));
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const isMac = /Mac/.test(navigator.platform || '');
+  let S = null;
+
+  const get = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), S);
+  const set = (path, v) => {
+    const ks = path.split('.');
+    let o = S;
+    for (const k of ks.slice(0, -1)) o = o[k];
+    o[ks[ks.length - 1]] = v;
+  };
+  const save = () => send({ type: 'save', settings: S });
+
+  const pretty = (k) => k
+    .split('+')
+    .map((p) => p.replace(/^Key([A-Z])$/, '$1').replace(/^Digit(\d)$/, '$1').replace(/^Arrow/, '').replace('Super', isMac ? '⌘' : 'Win').replace('Alt', isMac ? '⌥' : 'Alt').replace('Shift', isMac ? '⇧' : 'Shift').replace('Ctrl', isMac ? '⌃' : 'Ctrl'))
+    .join(isMac ? '' : ' + ');
+
+  function paint() {
+    if (!S) return;
+    $$('[data-key]').forEach((b) => b.setAttribute('aria-checked', String(!!get(b.dataset.key))));
+    $$('[data-seg]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(get(g.dataset.seg) === b.dataset.v))));
+    $$('[data-text]').forEach((i) => { if (document.activeElement !== i) i.value = get(i.dataset.text) || ''; });
+    $$('[data-when]').forEach((el) => (el.hidden = !get(el.dataset.when)));
+    $$('[data-hotkey]').forEach((b) => {
+      if (b.classList.contains('listening')) return;
+      const v = S.hotkeys[b.dataset.hotkey];
+      b.textContent = v ? pretty(v) : 'Record shortcut';
+      b.classList.toggle('set', !!v);
+    });
+    const light = S.ui.theme === 'light' || (S.ui.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.classList.toggle('light', light);
+  }
+
+  window.rmhusic = {
+    load(data) {
+      S = data.settings;
+      $('#version').textContent = data.version;
+      const lf = data.lastfm || {};
+      $('#lastfm-state').textContent = lf.user ? `Connected as ${lf.user}.` : lf.pending ? 'Approve rMhusic in the browser window that opened…' : 'Needs a Last.fm API account (free).';
+      $('#lastfm-connect').hidden = !!lf.user;
+      $('#lastfm-connect').disabled = !!lf.pending;
+      $('#lastfm-disconnect').hidden = !lf.user;
+      $('#lastfm-err').textContent = lf.error || '';
+      const errs = data.hotkey_errors || {};
+      $$('[data-err]').forEach((el) => (el.textContent = errs[el.dataset.err] || ''));
+      $('#window-err').textContent = data.window_error || '';
+      const u = data.update || { state: 'idle' };
+      const st = {
+        idle: '', checking: 'Checking…', 'up-to-date': 'Up to date.',
+        available: `${u.version} is available.`, installing: `Installing ${u.version}…`,
+        installed: `${u.version} is installed. Restart to use it.`,
+        unsupported: u.reason, failed: `Couldn’t update: ${u.error}`,
+      }[u.state];
+      $('#update-state').textContent = st || '';
+      $('#update-install').hidden = u.state !== 'available';
+      $('#restart').hidden = u.state !== 'installed';
+      $('#update-check').disabled = u.state === 'checking' || u.state === 'installing';
+      paint();
+    },
+  };
+
+  $$('[data-key]').forEach((b) => b.addEventListener('click', () => { set(b.dataset.key, !get(b.dataset.key)); paint(); save(); }));
+  $$('[data-seg] button').forEach((b) => b.addEventListener('click', () => { set(b.parentElement.dataset.seg, b.dataset.v); paint(); save(); }));
+  $$('[data-text]').forEach((i) => i.addEventListener('change', () => { set(i.dataset.text, i.value.trim()); save(); }));
+  $$('[data-clear]').forEach((b) => b.addEventListener('click', () => { S.hotkeys[b.dataset.clear] = ''; paint(); save(); }));
+
+  // Recording a shortcut: modifiers plus one key, named as the browser's
+  // KeyboardEvent.code (KeyP, Digit1, ArrowRight, F5…).
+  let listening = null;
+  $$('[data-hotkey]').forEach((b) => b.addEventListener('click', () => {
+    if (listening) listening.classList.remove('listening');
+    listening = b;
+    b.classList.add('listening');
+    b.textContent = 'Press keys…';
+  }));
+  document.addEventListener('keydown', (e) => {
+    if (!listening) return;
+    e.preventDefault();
+    const b = listening;
+    const done = () => { b.classList.remove('listening'); listening = null; paint(); };
+    if (e.key === 'Escape') return done();
+    if (e.key === 'Backspace' || e.key === 'Delete') { S.hotkeys[b.dataset.hotkey] = ''; save(); return done(); }
+    if (['Control', 'Shift', 'Alt', 'Meta', 'OS'].includes(e.key)) return;
+    const mods = [];
+    if (e.ctrlKey) mods.push('Ctrl');
+    if (e.altKey) mods.push('Alt');
+    if (e.shiftKey) mods.push('Shift');
+    if (e.metaKey) mods.push('Super');
+    const media = /^(Media|AudioVolume|F\d+$)/.test(e.code);
+    if (!mods.length && !media) { b.textContent = 'Add Ctrl, Alt, Shift or ' + (isMac ? '⌘' : 'Win'); return; }
+    S.hotkeys[b.dataset.hotkey] = [...mods, e.code].join('+');
+    save();
+    done();
+  });
+
+  $('#lastfm-connect').addEventListener('click', () => send({ type: 'lastfm-connect' }));
+  $('#lastfm-disconnect').addEventListener('click', () => send({ type: 'lastfm-disconnect' }));
+  $('#update-check').addEventListener('click', () => send({ type: 'update-check' }));
+  $('#update-install').addEventListener('click', () => send({ type: 'update-install' }));
+  $('#restart').addEventListener('click', () => send({ type: 'restart' }));
+  // Links in the hints open in the browser.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="http"]');
+    if (a) { e.preventDefault(); send({ type: 'open-url', url: a.href }); }
+  });
+  send({ type: 'ready' });
+})();
+</script>
+</body>
+</html>

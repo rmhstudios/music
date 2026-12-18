@@ -23,6 +23,26 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # tao window.
 wry = "0.58"
 tao = "0.38"
+# Desktop integration, each off until turned on in Settings.
+souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
+discord-rich-presence = "1"
+tray-icon = "0.28"
+global-hotkey = "0.11"
+auto-launch = "0.6"
+# Scrobbling and updates.
+# HTTPS with the OS's trusted certificates and the ring crypto backend.
+ureq = { version = "3", default-features = false, features = ["json", "gzip", "rustls-no-provider", "platform-verifier"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+md-5 = "0.11"
+sha2 = "0.11"
+self-replace = "1"
+
+[target.'cfg(not(windows))'.dependencies]
+flate2 = "1"
+tar = "0.4"
+
+[target.'cfg(windows)'.dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Standard macOS menus: copy and paste only work in WKWebView through them.
