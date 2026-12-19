@@ -3,22 +3,50 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
 concurrency:
   group: build-${{ github.ref }}
-  # Superseded PR runs are cancelled; main and tag runs finish so a release
-  # is never left half-published.
+  # Superseded PR runs are cancelled; runs on main finish one after another,
+  # so a release is never left half-published and versions never collide.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
+  # Pushes to main publish a release; everything else only builds and tests.
+  RELEASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 jobs:
+  # The version this run releases: the last release with its patch number
+  # bumped, or the version in Cargo.toml when that is newer (edit it to start
+  # a new minor or major series) or when nothing has been released yet.
+  version:
+    name: version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          base=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' Cargo.toml | head -n1)
+          [ -n "$base" ] || { echo "no x.y.z version in Cargo.toml"; exit 1; }
+          last=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
+          newest=$(printf '%s\n%s\n' "$base" "$last" | sort -V | tail -n1)
+          if [ -z "$last" ] || { [ "$newest" = "$base" ] && [ "$base" != "$last" ]; }; then
+            version=$base
+          else
+            IFS=. read -r major minor patch <<< "$last"
+            version="$major.$minor.$((patch + 1))"
+          fi
+          echo "Cargo.toml: $base, last release: ${last:-none}, this run: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   build:
     name: ${{ matrix.name }}
+    needs: version
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -52,6 +80,19 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # Release builds carry the version they're released as (in --version,
+      # the updater and the Windows file details).
+      - name: Set version
+        if: env.RELEASE == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          perl -pi -e 's/^version = ".*"$/version = "$ENV{VERSION}"/' Cargo.toml
+          perl -0pi -e 's/(name = "rmhusic"\r?\nversion = )"[^"]*"/$1"$ENV{VERSION}"/' Cargo.lock
+          grep -q "^version = \"$VERSION\"$" Cargo.toml
+          grep -A1 '^name = "rmhusic"' Cargo.lock | grep -q "version = \"$VERSION\""
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -109,13 +150,11 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
 
-  # Publish downloads on GitHub Releases:
-  # - every push to main replaces the rolling "nightly" pre-release;
-  # - pushing a tag like v0.1.0 publishes a versioned release.
+  # Publish each push to main as a versioned release on GitHub Releases.
   release:
     name: publish release
-    needs: [build, lint]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [version, build, lint]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -137,17 +176,30 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            gh release create "$GITHUB_REF_NAME" dist/* \
-              --verify-tag \
-              --title "rMhusic $GITHUB_REF_NAME" \
-              --generate-notes
-          else
-            gh release delete nightly --yes --cleanup-tag || true
+          gh release create "v$VERSION" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "rMhusic $VERSION" \
+            --generate-notes \
+            --latest
+
+      # Builds from before versioned releases only look at the old rolling
+      # "nightly" release. Replace it once with a copy of this release so they
+      # update onto versioned releases; after that it is left alone. Delete it
+      # once nobody runs those builds any more.
+      - name: Move nightly builds onto versioned releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          title=$(gh release view nightly --json name --jq .name 2>/dev/null || true)
+          if [ -n "$title" ] && [[ "$title" != *retired* ]]; then
+            gh release delete nightly --yes --cleanup-tag
             gh release create nightly dist/* \
               --prerelease \
+              --latest=false \
               --target "$GITHUB_SHA" \
-              --title "rMhusic nightly (${GITHUB_SHA::7})" \
-              --notes "Built automatically from \`main\` at $GITHUB_SHA. Replaced on every push to main; for a stable build, use a versioned release. Builds are not code-signed yet: see the README for how to open them on macOS and Windows."
+              --title "rMhusic nightly (retired)" \
+              --notes "Nightly builds have ended: every change to \`main\` is now a versioned release. This is a copy of v$VERSION, so builds from before can update onto versioned releases. Download the latest release instead."
           fi

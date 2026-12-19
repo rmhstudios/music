@@ -130,10 +130,6 @@ h2 + .row, h2 + .hint + .row { border-top: 0; }
     <h2>Updates</h2>
     <div class="row"><div class="what"><span>Check for updates automatically</span><span class="hint" id="update-state"></span></div><button class="switch" role="switch" data-key="updates.check" aria-label="Check for updates automatically"></button></div>
     <div class="row"><div class="what"><span>Install updates automatically</span><span class="hint">They take effect the next time you open rMhusic.</span></div><button class="switch" role="switch" data-key="updates.auto_install" aria-label="Install updates automatically"></button></div>
-    <div class="row"><span>Channel</span>
-      <div class="seg" role="group" aria-label="Update channel" data-seg="updates.channel">
-        <button data-v="stable">Stable</button><button data-v="nightly">Nightly</button>
-      </div></div>
     <div class="row"><span class="hint">Builds come from github.com/rmhstudios/music.</span>
       <div class="keys"><button class="btn" id="update-check">Check now</button><button class="btn accent" id="update-install" hidden>Install</button><button class="btn accent" id="restart" hidden>Restart</button></div></div>
   </section>

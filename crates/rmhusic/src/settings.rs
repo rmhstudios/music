@@ -148,7 +148,6 @@ pub struct Updates {
     pub check: bool,
     /// Download and install it without asking; it takes effect at the next launch.
     pub auto_install: bool,
-    pub channel: Channel,
 }
 
 impl Default for Updates {
@@ -156,27 +155,6 @@ impl Default for Updates {
         Self {
             check: true,
             auto_install: true,
-            channel: Channel::of_this_build(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Channel {
-    /// Tagged releases (`v1.2.3`).
-    Stable,
-    /// The rolling `nightly` release, rebuilt from every commit to main.
-    Nightly,
-}
-
-impl Channel {
-    /// The channel this binary came from: tag builds are stable, builds of
-    /// main are nightly.
-    pub fn of_this_build() -> Self {
-        match crate::update::build_ref() {
-            Some(r) if r.starts_with("refs/tags/") => Channel::Stable,
-            _ => Channel::Nightly,
         }
     }
 }
@@ -243,6 +221,21 @@ mod tests {
         assert!(!s.discord.enabled && !s.lastfm.enabled && !s.listenbrainz.enabled);
         assert!(s.hotkeys.bound().is_empty());
         assert!(s.updates.check);
+    }
+
+    #[test]
+    fn keeps_settings_saved_with_an_update_channel() {
+        // Builds before versioned releases saved `updates.channel`.
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("settings.json");
+        std::fs::write(
+            &f,
+            r#"{"tray": true, "updates": {"check": true, "auto_install": false, "channel": "nightly"}}"#,
+        )
+        .unwrap();
+        let s = Settings::load(&f);
+        assert!(s.tray);
+        assert!(s.updates.check && !s.updates.auto_install);
     }
 
     #[test]
