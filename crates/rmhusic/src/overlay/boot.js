@@ -190,6 +190,18 @@
     showRoute(r);
   }
 
+  // Whether the screens on show were drawn signed in. Apple's page doesn't
+  // always say when that changes (it can restore a saved sign-in after it
+  // has loaded, or pick one up from its sign-in window without an event),
+  // so the overlay also checks every few seconds; see the end of this file.
+  let shownAuth = null;
+  function authChanged() {
+    shownAuth = authorized();
+    forget('');
+    refreshSidebar();
+    refreshRoute();
+  }
+
   async function refreshSidebar() {
     if (!ui.root) return;
     const box = $('[data-f="playlists"]');
@@ -197,7 +209,8 @@
       await ready();
     } catch (_) {}
     box.textContent = '';
-    if (!authorized()) {
+    shownAuth = authorized();
+    if (!shownAuth) {
       box.append(h('button.nav.dim', { html: ICON.signin, onclick: signIn }, h('span', { text: 'Sign in to see your playlists' })));
       return;
     }
@@ -273,11 +286,7 @@
     refreshSidebar();
     ready().then((p) => {
       try {
-        p.addEventListener('authorizationStatusDidChange', () => {
-          forget('');
-          refreshSidebar();
-          refreshRoute();
-        });
+        p.addEventListener('authorizationStatusDidChange', authChanged);
         p.addEventListener('queueItemsDidChange', () => renderUpNext());
       } catch (_) {}
     }).catch(() => {});
@@ -316,9 +325,10 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
   // Apple's app may replace parts of the document; stay mounted, and keep
-  // its page hidden while ours shows.
+  // its page hidden while ours shows. Redraw if the sign-in changed unseen.
   setInterval(() => {
     if (!ui.host) return;
     if (!ui.host.isConnected) document.documentElement.append(ui.host);
     cover();
+    if (shownAuth !== null && authorized() !== shownAuth) authChanged();
   }, 2000);
