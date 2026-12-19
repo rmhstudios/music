@@ -106,10 +106,7 @@ fn main() -> Result<()> {
             println!("Log:      {}", paths.log_file().display());
             Ok(())
         }
-        Some(Command::Update) => {
-            let s = settings::Settings::load(&paths.data_dir.join("settings.json"));
-            update::run_cli(s.updates.channel, &paths.data_dir)
-        }
+        Some(Command::Update) => update::run_cli(&paths.data_dir),
     }
 }
 

@@ -1,12 +1,12 @@
 //! Updates from GitHub Releases.
 //!
-//! Builds of `main` follow the rolling `nightly` release and tag builds
-//! follow tagged releases. An update downloads the archive for this
-//! platform, checks it against the release's `SHA256SUMS.txt`, and swaps the
-//! new binary in place of the running one; it takes effect at the next
-//! launch. Builds made outside CI don't know their commit and don't update.
+//! Every merge to `main` is published as a versioned release (`v1.2.3`; see
+//! `.github/workflows/build.yml`), and CI builds follow the latest one. An
+//! update downloads the archive for this platform, checks it against the
+//! release's `SHA256SUMS.txt`, and swaps the new binary in place of the
+//! running one; it takes effect at the next launch. Builds made outside CI
+//! don't know their commit and don't update.
 
-use crate::settings::Channel;
 use anyhow::{anyhow, bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -29,18 +29,13 @@ pub fn build_commit() -> Option<&'static str> {
     }
 }
 
-/// How this build describes itself, e.g. `0.3.0 (nightly 1a2b3c4)`.
+/// How this build describes itself, e.g. `0.3.0` or `0.3.0 (development build)`.
 pub fn version_label() -> String {
     let v = env!("CARGO_PKG_VERSION");
-    match (build_ref(), build_commit()) {
-        (Some(r), _) if r.starts_with("refs/tags/") => v.to_string(),
-        (_, Some(sha)) => format!("{v} (nightly {})", short(sha)),
-        _ => format!("{v} (development build)"),
+    match build_commit() {
+        Some(_) => v.to_string(),
+        None => format!("{v} (development build)"),
     }
-}
-
-fn short(sha: &str) -> &str {
-    &sha[..sha.len().min(7)]
 }
 
 /// This platform's release archive, as CI names it.
@@ -100,8 +95,6 @@ pub enum Status {
 struct GhRelease {
     tag_name: String,
     #[serde(default)]
-    target_commitish: String,
-    #[serde(default)]
     assets: Vec<GhAsset>,
 }
 
@@ -134,26 +127,17 @@ fn parse_version(s: &str) -> Option<(u64, u64, u64)> {
     ))
 }
 
-/// Is `rel` newer than this build, on `channel`?
-fn is_newer(channel: Channel, rel: &GhRelease, commit: &str) -> bool {
-    match channel {
-        Channel::Stable => match (
-            parse_version(&rel.tag_name),
-            parse_version(env!("CARGO_PKG_VERSION")),
-        ) {
-            (Some(r), Some(me)) => r > me,
-            _ => false,
-        },
-        // The nightly release always holds the newest build of main.
-        Channel::Nightly => {
-            !rel.target_commitish.is_empty() && !rel.target_commitish.eq_ignore_ascii_case(commit)
-        }
+/// Is the release tagged `tag` newer than version `me`?
+fn is_newer(tag: &str, me: &str) -> bool {
+    match (parse_version(tag), parse_version(me)) {
+        (Some(r), Some(me)) => r > me,
+        _ => false,
     }
 }
 
 /// Look for a newer release. `Ok(None)` means up to date.
-pub fn check(channel: Channel) -> Result<Option<Release>, Status> {
-    let Some(commit) = build_commit() else {
+pub fn check() -> Result<Option<Release>, Status> {
+    if build_commit().is_none() {
         return Err(Status::Unsupported {
             reason: "This is a development build; updates come with the builds on GitHub.".into(),
         });
@@ -166,10 +150,8 @@ pub fn check(channel: Channel) -> Result<Option<Release>, Status> {
     let fail = |e: anyhow::Error| Status::Failed {
         error: format!("{e:#}"),
     };
-    let url = match channel {
-        Channel::Stable => format!("https://api.github.com/repos/{REPO}/releases/latest"),
-        Channel::Nightly => format!("https://api.github.com/repos/{REPO}/releases/tags/nightly"),
-    };
+    // The newest release that isn't a pre-release.
+    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
     let res = agent()
         .get(&url)
         .header("Accept", "application/vnd.github+json")
@@ -179,7 +161,7 @@ pub fn check(channel: Channel) -> Result<Option<Release>, Status> {
         .call()
         .map_err(|e| fail(e.into()))?;
     if res.status() == 404 {
-        // No release on this channel yet.
+        // No release yet.
         return Ok(None);
     }
     if !res.status().is_success() {
@@ -189,7 +171,7 @@ pub fn check(channel: Channel) -> Result<Option<Release>, Status> {
         .into_body()
         .read_json()
         .map_err(|e| fail(anyhow!(e).context("reading the release")))?;
-    if !is_newer(channel, &rel, commit) {
+    if !is_newer(&rel.tag_name, env!("CARGO_PKG_VERSION")) {
         return Ok(None);
     }
     let find = |name: &str| {
@@ -203,10 +185,7 @@ pub fn check(channel: Channel) -> Result<Option<Release>, Status> {
             "the release has no {asset} or SHA256SUMS.txt yet"
         )));
     };
-    let label = match channel {
-        Channel::Stable => rel.tag_name.trim_start_matches('v').to_string(),
-        Channel::Nightly => format!("nightly {}", short(&rel.target_commitish)),
-    };
+    let label = rel.tag_name.trim_start_matches('v').to_string();
     Ok(Some(Release {
         label,
         archive_url,
@@ -307,9 +286,9 @@ fn extract(archive: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// `rmhusic update`: check and install from the terminal.
-pub fn run_cli(channel: Channel, data_dir: &Path) -> Result<()> {
+pub fn run_cli(data_dir: &Path) -> Result<()> {
     println!("rMhusic {}", version_label());
-    match check(channel) {
+    match check() {
         Ok(None) => println!("Up to date."),
         Ok(Some(rel)) => {
             println!("Installing {}…", rel.label);
@@ -336,16 +315,11 @@ mod tests {
         assert_eq!(parse_version("0.4"), Some((0, 4, 0)));
         assert_eq!(parse_version("2.0.0-beta.1"), Some((2, 0, 0)));
         assert_eq!(parse_version("nightly"), None);
-        let rel = |tag: &str, sha: &str| GhRelease {
-            tag_name: tag.into(),
-            target_commitish: sha.into(),
-            assets: vec![],
-        };
-        assert!(is_newer(Channel::Stable, &rel("v999.0.0", ""), "x"));
-        assert!(!is_newer(Channel::Stable, &rel("v0.0.1", ""), "x"));
-        assert!(!is_newer(Channel::Stable, &rel("nightly", "abc"), "x"));
-        assert!(is_newer(Channel::Nightly, &rel("nightly", "abc"), "def"));
-        assert!(!is_newer(Channel::Nightly, &rel("nightly", "ABC"), "abc"));
+        assert!(is_newer("v0.2.1", "0.2.0"));
+        assert!(is_newer("v0.10.0", "0.9.9"));
+        assert!(!is_newer("v0.2.0", "0.2.0"));
+        assert!(!is_newer("v0.1.9", "0.2.0"));
+        assert!(!is_newer("nightly", "0.2.0"));
     }
 
     #[test]

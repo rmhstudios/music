@@ -637,13 +637,6 @@ impl App {
         if !new.updates.check {
             self.next_update_check = None;
         }
-        if !first && new.updates.channel != old.updates.channel {
-            self.update_release = None;
-            self.update_status = Status::Idle;
-            if new.updates.check {
-                self.next_update_check = Some(Instant::now());
-            }
-        }
     }
 
     fn register_hotkeys(&mut self) {
@@ -874,11 +867,10 @@ impl App {
         self.update_busy = true;
         self.update_status = Status::Checking;
         self.push_settings();
-        let channel = self.settings.updates.channel;
         let auto = self.settings.updates.auto_install && !manual;
         let data_dir = self.paths.data_dir.clone();
         let s = self.send.clone();
-        std::thread::spawn(move || match update::check(channel) {
+        std::thread::spawn(move || match update::check() {
             Ok(None) => s.send(UserEvent::Update(Status::UpToDate, None)),
             Ok(Some(rel)) if auto => {
                 let version = rel.label.clone();

@@ -79,12 +79,9 @@ Apple decides the stream quality it sends to its web player, and the web player 
 
 ## Download
 
-Builds for Linux, macOS and Windows (x64 and arm64) are on the [Releases](https://github.com/rmhstudios/music/releases) page:
+Builds for Linux, macOS and Windows (x64 and arm64) are on the [Releases](https://github.com/rmhstudios/music/releases) page. Every merge to `main` is published as a new version, and rMhusic updates itself to the latest one (you can turn that off in Settings).
 
-- **nightly**: rebuilt from `main` on every merge.
-- **v0.x.y**: versioned releases, published when a `v*` tag is pushed.
-
-A build stays on the channel it came from: a nightly build updates to the next nightly, and a versioned build to the next version. You can change the channel in Settings.
+Each release bumps the patch number of the one before (0.2.0, 0.2.1, …). To start a new minor or major series, set the version in `Cargo.toml` (for example to `0.3.0`): the next release uses it, and later ones count on from there.
 
 Each release includes `SHA256SUMS.txt`, and rMhusic checks every update against it before installing. The builds aren't code-signed yet, so the OS warns the first time:
 
@@ -114,7 +111,7 @@ cargo build --release
 
 On Linux, install the WebKitGTK headers first (`libwebkit2gtk-4.1-dev` on Debian and Ubuntu).
 
-A build made on your own machine is a development build and doesn't update itself. Builds from GitHub Actions know their channel and commit.
+A build made on your own machine is a development build and doesn't update itself. Release builds from GitHub Actions know their version and commit.
 
 To work on the rMhusic view without signing in, run a debug build with `RMHUSIC_DEMO=1`. It adds a pretend library (invented albums, artists, playlists and lyrics) and a stand-in player, while Apple Music's catalog, New, Radio and Charts still come from the real page. Release builds ignore it.
 
