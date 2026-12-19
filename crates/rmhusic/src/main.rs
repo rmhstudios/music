@@ -4,6 +4,10 @@
 //! rendered by the operating system's web view, with rMhusic's own interface
 //! drawn over it. See `shell.rs`.
 
+// On Windows, build as a GUI app so opening rMhusic doesn't also open a
+// console window. The CLI subcommands still print: see `attach_console`.
+#![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
+
 mod actions;
 mod discord;
 mod instance;
@@ -71,6 +75,7 @@ impl Paths {
 }
 
 fn main() -> Result<()> {
+    attach_console();
     let cli = Cli::parse();
     let paths = Paths::discover()?;
     std::fs::create_dir_all(&paths.data_dir)
@@ -107,6 +112,28 @@ fn main() -> Result<()> {
         }
     }
 }
+
+/// A GUI-subsystem app starts with no console, so when run from a terminal
+/// (`rmhusic paths`, `rmhusic --help`, an error), write to that terminal's
+/// console. Opened from Explorer or a shortcut there is none, and this does
+/// nothing. Output that is already redirected (to a file or a pipe) keeps
+/// its handles.
+#[cfg(windows)]
+fn attach_console() {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn AttachConsole(process_id: u32) -> i32;
+    }
+    const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
+    // SAFETY: a plain Win32 call with no pointers; failure (no parent
+    // console) is expected and harmless.
+    unsafe {
+        AttachConsole(ATTACH_PARENT_PROCESS);
+    }
+}
+
+#[cfg(not(windows))]
+fn attach_console() {}
 
 /// Log warnings to a file next to the data (`RMHUSIC_LOG=debug` for more).
 fn init_logging(paths: &Paths) {

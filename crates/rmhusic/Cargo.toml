@@ -48,5 +48,9 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 # Standard macOS menus: copy and paste only work in WKWebView through them.
 muda = "0.22"
 
+[build-dependencies]
+# Icon, version details and manifest for rmhusic.exe (see build.rs).
+embed-resource = "3"
+
 [dev-dependencies]
 tempfile = "3"
