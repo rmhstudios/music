@@ -190,6 +190,43 @@
     showRoute(r);
   }
 
+  // Whether the screens on show were drawn signed in. Apple's page doesn't
+  // always say when that changes (it can restore a saved sign-in after it
+  // has loaded, or pick one up from its sign-in window without an event),
+  // so the overlay also checks every few seconds; see the end of this file.
+  let shownAuth = null;
+  function authChanged() {
+    shownAuth = authorized();
+    forget('');
+    refreshSidebar();
+    refreshRoute();
+  }
+
+  // Apple's page opens some dialogs of its own with showModal(): a welcome
+  // screen after a first sign-in, terms to accept. While one is open the
+  // browser ignores clicks everywhere else, the overlay included, and the
+  // overlay hides the dialog. So show Apple's page until it's answered, then
+  // come back.
+  let awayForApple = false;
+  function appleDialogOpen() {
+    try {
+      return !!document.querySelector('dialog:modal');
+    } catch (_) {
+      return !!document.querySelector('dialog[open]');
+    }
+  }
+  function watchAppleDialogs() {
+    const open = appleDialogOpen();
+    if (open && ui.showing) {
+      awayForApple = true;
+      setShowing(false);
+      toast('Apple Music is asking you something. rMhusic comes back once you’ve answered.', 6000);
+    } else if (!open && awayForApple) {
+      awayForApple = false;
+      if (!ui.showing) setShowing(true);
+    }
+  }
+
   async function refreshSidebar() {
     if (!ui.root) return;
     const box = $('[data-f="playlists"]');
@@ -197,7 +234,8 @@
       await ready();
     } catch (_) {}
     box.textContent = '';
-    if (!authorized()) {
+    shownAuth = authorized();
+    if (!shownAuth) {
       box.append(h('button.nav.dim', { html: ICON.signin, onclick: signIn }, h('span', { text: 'Sign in to see your playlists' })));
       return;
     }
@@ -269,15 +307,13 @@
     setupSliders();
     applyConfig(CONFIG);
     setShowing(ui.enabled);
+    new MutationObserver(watchAppleDialogs).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    watchAppleDialogs();
     go(ui.track ? 'now' : 'home');
     refreshSidebar();
     ready().then((p) => {
       try {
-        p.addEventListener('authorizationStatusDidChange', () => {
-          forget('');
-          refreshSidebar();
-          refreshRoute();
-        });
+        p.addEventListener('authorizationStatusDidChange', authChanged);
         p.addEventListener('queueItemsDidChange', () => renderUpNext());
       } catch (_) {}
     }).catch(() => {});
@@ -316,9 +352,12 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
   // Apple's app may replace parts of the document; stay mounted, and keep
-  // its page hidden while ours shows.
+  // its page hidden while ours shows (a dialog that went without closing
+  // shows up here). Redraw if the sign-in changed unseen.
   setInterval(() => {
     if (!ui.host) return;
     if (!ui.host.isConnected) document.documentElement.append(ui.host);
     cover();
+    watchAppleDialogs();
+    if (shownAuth !== null && authorized() !== shownAuth) authChanged();
   }, 2000);

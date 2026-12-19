@@ -315,13 +315,15 @@
 
   // --- Signing in -----------------------------------------------------------------
 
+  // Apple's sign-in opens in its own window. Say so while it's open: the
+  // overlay has nothing else to show until it's done.
   async function signIn() {
+    toast('Waiting for you to sign in in Apple’s window…', 120000);
     try {
       const p = await ready();
       await p.authorize();
-      forget('');
-      refreshSidebar();
-      refreshRoute();
+      toast(authorized() ? 'Signed in to Apple Music.' : 'Finishing signing in…');
+      authChanged();
     } catch (_) {
       toast('Sign in in Apple view, then come back.');
       setShowing(false);
@@ -332,7 +334,5 @@
       const p = await ready();
       await p.unauthorize();
     } catch (_) {}
-    forget('');
-    refreshSidebar();
-    refreshRoute();
+    authChanged();
   }

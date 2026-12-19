@@ -133,14 +133,16 @@
   // --- Toasts and the top layer (menus, dialogs, the palette) --------------
 
   let toastTimer = 0;
-  function toast(text) {
+  // A short message at the bottom. `ms` keeps it up longer, for something
+  // still under way; the next toast replaces it.
+  function toast(text, ms = 3200) {
     if (!ui.root) return;
     const old = $('.toast');
     if (old) old.remove();
     const t = h('div.toast', { role: 'status', text });
     ui.root.append(t);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.remove(), 3200);
+    toastTimer = setTimeout(() => t.remove(), ms);
   }
 
   // One thing at a time sits in the layer; Esc or a click outside closes it.
